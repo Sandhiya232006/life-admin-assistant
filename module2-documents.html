@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Documents — Life Admin</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=Sora:wght@600;700&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+<style>
+  :root{--bg:#f0f4ff;--card:#fff;--border:#e2e8f0;--primary:#1a73e8;--accent:#00c6a7;--text:#1a1d2e;--muted:#6b7280;--success:#10b981;--warning:#f59e0b;--danger:#ef4444;--radius:14px;--sidebar:240px;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;min-height:100vh;display:flex;}
+
+  /* ══ SIDEBAR ══ */
+  .sidebar{width:var(--sidebar);background:#fff;border-right:1px solid var(--border);display:flex;flex-direction:column;position:fixed;top:0;left:0;height:100vh;z-index:100;padding:0;}
+  .sb-brand{display:flex;align-items:center;gap:10px;padding:20px 18px 16px;border-bottom:1px solid var(--border);}
+  .sb-brand-icon{width:36px;height:36px;background:linear-gradient(135deg,var(--primary),var(--accent));border-radius:10px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:15px;}
+  .sb-brand-name{font-family:'Sora',sans-serif;font-size:1rem;font-weight:700;color:var(--text);}
+  .sb-nav{flex:1;padding:14px 10px;overflow-y:auto;}
+  .sb-label{font-size:0.65rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);padding:10px 10px 6px;}
+  .sb-item{display:flex;align-items:center;gap:11px;padding:9px 12px;border-radius:10px;cursor:pointer;font-size:0.875rem;font-weight:500;color:var(--muted);transition:all .18s;text-decoration:none;margin-bottom:2px;}
+  .sb-item:hover{background:#f0f7ff;color:var(--primary);}
+  .sb-item.active{background:#eff6ff;color:var(--primary);font-weight:600;}
+  .sb-item i{width:18px;text-align:center;font-size:0.9rem;}
+  .sb-footer{padding:14px 18px;border-top:1px solid var(--border);font-size:0.75rem;color:var(--muted);}
+
+  /* ══ MAIN ══ */
+  .main{margin-left:var(--sidebar);flex:1;display:flex;flex-direction:column;min-height:100vh;}
+  .topbar{background:#fff;border-bottom:1px solid var(--border);padding:0 28px;display:flex;align-items:center;justify-content:space-between;height:60px;position:sticky;top:0;z-index:50;}
+  .topbar-title{font-family:'Sora',sans-serif;font-size:1rem;font-weight:700;color:var(--text);}
+  .container{max-width:960px;margin:0 auto;padding:32px 24px;width:100%;}
+  .ph{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:28px;}
+  .page-title{font-family:'Sora',sans-serif;font-size:1.6rem;font-weight:700;}
+  .page-sub{color:var(--muted);font-size:0.88rem;margin-top:4px;}
+  .btn{padding:10px 20px;border-radius:10px;border:none;font-family:'DM Sans',sans-serif;font-size:0.88rem;font-weight:600;cursor:pointer;transition:all .18s;}
+  .btn-primary{background:linear-gradient(135deg,var(--primary),#0d5fcf);color:#fff;}
+  .btn-primary:hover{transform:translateY(-1px);box-shadow:0 6px 20px rgba(26,115,232,.4);}
+  .btn-outline{background:#fff;border:1.5px solid var(--border);color:var(--muted);}
+  .btn-outline:hover{border-color:var(--primary);color:var(--primary);}
+  .btn-danger{background:transparent;border:1.5px solid rgba(239,68,68,.3);color:var(--danger);}
+  .btn-danger:hover{background:var(--danger);color:#fff;border-color:var(--danger);}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:24px;}
+  .stat{background:#fff;border:1px solid var(--border);border-radius:var(--radius);padding:18px;text-align:center;}
+  .stat-n{font-family:'Sora',sans-serif;font-size:1.8rem;font-weight:700;}
+  .stat-l{font-size:0.7rem;color:var(--muted);margin-top:5px;text-transform:uppercase;letter-spacing:.5px;}
+  .filter-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px;}
+  .pill{padding:6px 15px;border-radius:20px;font-size:0.8rem;font-weight:500;cursor:pointer;border:1.5px solid var(--border);background:#fff;color:var(--muted);transition:all .18s;}
+  .pill:hover,.pill.active{border-color:var(--primary);color:var(--primary);}
+  .pill.active{background:var(--primary);color:#fff;}
+  .doc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;}
+  .doc-card{background:#fff;border:1px solid var(--border);border-radius:var(--radius);padding:18px;position:relative;transition:all .2s;}
+  .doc-card:hover{box-shadow:0 6px 20px rgba(0,0,0,.07);transform:translateY(-1px);}
+  .doc-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;border-radius:var(--radius) var(--radius) 0 0;}
+  .st-active::before{background:var(--success);}
+  .st-expiring::before{background:var(--warning);}
+  .st-expired::before{background:var(--danger);}
+  .st-none::before{background:#cbd5e1;}
+  .doc-icon{font-size:1.8rem;margin-bottom:10px;}
+  .doc-type{font-family:'Sora',sans-serif;font-weight:700;font-size:0.95rem;margin-bottom:4px;}
+  .doc-num{font-size:0.8rem;color:var(--muted);margin-bottom:10px;}
+  .doc-dates{font-size:0.78rem;color:var(--muted);margin-bottom:12px;display:flex;flex-direction:column;gap:3px;}
+  .chip{display:inline-flex;font-size:0.7rem;font-weight:600;padding:3px 9px;border-radius:20px;}
+  .chip-green{background:#dcfce7;color:#15803d;}
+  .chip-amber{background:#fef3c7;color:#92400e;}
+  .chip-red{background:#fee2e2;color:#b91c1c;}
+  .chip-gray{background:#f1f5f9;color:#64748b;}
+  .doc-actions{display:flex;gap:6px;margin-top:12px;}
+  .doc-actions .btn{padding:6px 13px;font-size:0.76rem;}
+  .file-badge{display:inline-flex;align-items:center;gap:5px;font-size:0.7rem;color:var(--primary);background:#eff6ff;border:1px solid #dbeafe;border-radius:6px;padding:3px 8px;margin-top:6px;cursor:pointer;}
+  .empty{text-align:center;padding:70px 20px;color:var(--muted);}
+  .empty-ico{font-size:3rem;margin-bottom:14px;opacity:.4;}
+
+  /* ══ MODAL ══ */
+  .overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:200;align-items:center;justify-content:center;padding:20px;}
+  .overlay.open{display:flex;}
+  .modal{background:#fff;border-radius:20px;width:100%;max-width:540px;max-height:92vh;overflow-y:auto;box-shadow:0 24px 64px rgba(0,0,0,.2);animation:gmIn .25s ease;}
+  @keyframes gmIn{from{opacity:0;transform:scale(.96) translateY(10px)}to{opacity:1;transform:scale(1) translateY(0)}}
+  .mhead{padding:22px 26px 0;display:flex;align-items:center;justify-content:space-between;}
+  .mhead h3{font-family:'Sora',sans-serif;font-size:1.05rem;font-weight:700;}
+  .mbody{padding:18px 26px 26px;}
+  .fg{display:flex;flex-direction:column;gap:6px;margin-bottom:14px;}
+  .fg label{font-size:0.78rem;font-weight:500;color:var(--text);}
+  .fg .opt-label{font-size:0.72rem;font-weight:400;color:var(--muted);}
+  .fc{border:1.5px solid var(--border);border-radius:10px;padding:10px 14px;font-family:'DM Sans',sans-serif;font-size:0.9rem;outline:none;transition:border .2s;width:100%;}
+  .fc:focus{border-color:var(--primary);}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+  .upload-area{border:2px dashed var(--border);border-radius:12px;padding:20px;text-align:center;cursor:pointer;transition:border-color .2s;background:#fafbff;}
+  .upload-area:hover{border-color:var(--primary);}
+  .upload-area.has-file{border-color:var(--success);background:#f0fdf4;}
+  .file-preview{display:none;align-items:center;gap:10px;margin-top:10px;background:#f0f9ff;border:1px solid #bae6fd;border-radius:8px;padding:10px 14px;}
+  .file-preview.show{display:flex;}
+  .close-btn{width:30px;height:30px;border-radius:8px;border:none;background:#f1f5f9;cursor:pointer;color:var(--muted);font-size:13px;}
+  .close-btn:hover{background:#fee2e2;color:var(--danger);}
+  .btn-row{display:flex;gap:10px;justify-content:flex-end;margin-top:20px;}
+
+  /* custom type field */
+  #customTypeWrap{display:none;margin-top:8px;}
+  #customTypeWrap.show{display:block;}
+  #customTypeWrap input{border-color:var(--accent);}
+
+  .toast-wrap{position:fixed;bottom:24px;right:24px;z-index:9999;display:flex;flex-direction:column;gap:10px;}
+  .toast{background:#1a1d2e;color:#fff;padding:12px 18px;border-radius:12px;font-size:0.83rem;display:flex;align-items:center;gap:10px;min-width:220px;animation:toastIn .3s ease;}
+  @keyframes toastIn{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:translateX(0)}}
+
+  /* ══ RESPONSIVE ══ */
+  @media(max-width:768px){
+    .sidebar{transform:translateX(-100%);}
+    .main{margin-left:0;}
+    .stats{grid-template-columns:repeat(2,1fr);}
+    .row2{grid-template-columns:1fr;}
+  }
+</style>
+</head>
+<body>
+
+<!-- ════════════ SIDEBAR ════════════ -->
+<aside class="sidebar">
+  <div class="sb-brand">
+    <div class="sb-brand-icon"><i class="fas fa-circle-check"></i></div>
+    <div class="sb-brand-name">Life Admin</div>
+  </div>
+  <nav class="sb-nav">
+    <div class="sb-label">Main</div>
+    <a class="sb-item" href="module7-dashboard.html"><i class="fas fa-house"></i> Dashboard</a>
+    <div class="sb-label">Modules</div>
+    <a class="sb-item active" href="module2-documents.html"><i class="fas fa-file-lines"></i> Documents</a>
+    <a class="sb-item" href="module3-financial.html"><i class="fas fa-wallet"></i> Financial</a>
+    <a class="sb-item" href="module4-subscriptions.html"><i class="fas fa-rotate"></i> Subscriptions</a>
+    <a class="sb-item" href="module5-tasks.html"><i class="fas fa-list-check"></i> Tasks</a>
+    <a class="sb-item" href="module6-alerts.html"><i class="fas fa-bell"></i> Alerts</a>
+    <a class="sb-item" href="module8-securenotes.html"><i class="fas fa-lock"></i> Secure Notes</a>
+  </nav>
+  <div class="sb-footer">Life Admin &copy; 2025</div>
+</aside>
+
+<!-- ════════════ MAIN ════════════ -->
+<div class="main">
+  <div class="topbar">
+    <div class="topbar-title">📄 Documents</div>
+    <button class="btn btn-primary" onclick="openModal()"><i class="fas fa-plus" style="margin-right:6px;"></i>Add Document</button>
+  </div>
+
+  <div class="container">
+    <div class="ph">
+      <div><div class="page-title">📄 Documents</div><div class="page-sub">Store and track all your important documents</div></div>
+    </div>
+    <div class="stats" style="grid-template-columns:repeat(3,1fr);">
+      <div class="stat"><div class="stat-n" id="stTotal" style="color:var(--primary);">0</div><div class="stat-l">Total Docs</div></div>
+      <div class="stat"><div class="stat-n" id="stFiles" style="color:#8b5cf6;">0</div><div class="stat-l">Files Attached</div></div>
+      <div class="stat"><div class="stat-n" id="stStorage" style="color:var(--accent);">0 KB</div><div class="stat-l">Storage Used</div></div>
+    </div>
+
+    <div class="doc-grid" id="docGrid"></div>
+    <div class="empty" id="empty" style="display:none;">
+      <div class="empty-ico">📁</div>
+      <h5 style="margin-bottom:8px;">No documents yet</h5>
+      <p style="font-size:0.85rem;margin-bottom:16px;">Add your Aadhaar, PAN, Passport and more</p>
+      <button class="btn btn-primary" onclick="openModal()"><i class="fas fa-plus" style="margin-right:6px;"></i>Add Document</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════ MODAL ════════════ -->
+<div class="overlay" id="docModal">
+  <div class="modal">
+    <div class="mhead">
+      <h3 id="mTitle"><i class="fas fa-plus-circle" style="color:var(--primary);margin-right:8px;"></i>Add Document</h3>
+      <button class="close-btn" onclick="closeModal()"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="mbody">
+      <input type="hidden" id="editId"/>
+
+      <!-- Document Type -->
+      <div class="fg">
+        <label>Document Type *</label>
+        <select class="fc" id="dType" onchange="onTypeChange(this)">
+          <option value="">— Select type —</option>
+          <option>Aadhaar Card</option>
+          <option>PAN Card</option>
+          <option>Passport</option>
+          <option>Driving Licence</option>
+          <option>Voter ID</option>
+          <option>Birth Certificate</option>
+          <option>Health Insurance</option>
+          <option>Vehicle RC</option>
+          <option>Ration Card</option>
+          <option>Bank Passbook</option>
+          <option>Property Documents</option>
+          <option>Mark Sheet / Certificate</option>
+          <option>Employment Letter</option>
+          <option>Visa</option>
+          <option value="Other">Other</option>
+        </select>
+        <!-- Shows only when "Other" is selected -->
+        <div id="customTypeWrap">
+          <input type="text" class="fc" id="dCustomType" placeholder="Type your document name e.g. Club Membership Card"/>
+        </div>
+      </div>
+
+      <!-- Upload -->
+      <div class="fg">
+        <label>📎 Upload File <span class="opt-label">(optional — PDF, JPG, PNG)</span></label>
+        <div class="upload-area" id="uploadArea" onclick="document.getElementById('dFile').click()" ondragover="event.preventDefault();this.style.borderColor='var(--primary)'" ondragleave="this.style.borderColor='var(--border)'" ondrop="handleDrop(event)">
+          <i class="fas fa-cloud-upload-alt" style="font-size:1.5rem;color:var(--muted);display:block;margin-bottom:8px;"></i>
+          <div style="font-size:0.84rem;color:var(--muted);">Click to upload or drag &amp; drop</div>
+          <div style="font-size:0.74rem;color:var(--muted);margin-top:3px;">PDF, JPG, PNG • max 25MB</div>
+        </div>
+        <input type="file" id="dFile" accept=".pdf,.jpg,.jpeg,.png" style="display:none;" onchange="handleFile(this)"/>
+        <div class="file-preview" id="filePreview">
+          <i class="fas fa-file-check" style="color:var(--primary);"></i>
+          <span id="fileName" style="font-size:0.83rem;flex:1;"></span>
+          <button type="button" onclick="clearFile()" style="background:none;border:none;cursor:pointer;color:var(--danger);font-size:12px;"><i class="fas fa-times"></i></button>
+        </div>
+      </div>
+
+      <!-- Notes -->
+      <div class="fg"><label>Notes</label><textarea class="fc" id="dNotes" rows="2" placeholder="Optional..."></textarea></div>
+
+      <div class="btn-row">
+        <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+        <button class="btn btn-primary" onclick="saveDoc()"><i class="fas fa-save" style="margin-right:6px;"></i>Save Document</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast-wrap" id="toastWrap"></div>
+
+<script>
+// Clear any leftover fake/demo data — start completely fresh
+if(localStorage.getItem('la_docs_demo_cleared') !== 'true'){
+  localStorage.removeItem('la_docs');
+  localStorage.setItem('la_docs_demo_cleared','true');
+}
+let docs = JSON.parse(localStorage.getItem('la_docs') || '[]');
+let filter = 'all', editId = null, fileData = null;
+
+const DOC_ICONS = {
+  'Aadhaar Card':'🪪','PAN Card':'🗂️','Passport':'📘','Driving Licence':'🚗',
+  'Voter ID':'🗳️','Birth Certificate':'📜','Health Insurance':'🏥','Vehicle RC':'🚘',
+  'Ration Card':'🏠','Bank Passbook':'🏦','Property Documents':'🏡',
+  'Mark Sheet / Certificate':'🎓','Employment Letter':'💼','Visa':'✈️','Other':'📄'
+};
+
+/* ── "Other" type toggle ── */
+function onTypeChange(sel) {
+  const wrap = document.getElementById('customTypeWrap');
+  if (sel.value === 'Other') {
+    wrap.classList.add('show');
+    document.getElementById('dCustomType').focus();
+  } else {
+    wrap.classList.remove('show');
+    document.getElementById('dCustomType').value = '';
+  }
+}
+
+function getDays(d){if(!d)return null;const t=new Date();t.setHours(0,0,0,0);return Math.ceil((new Date(d)-t)/86400000);}
+function fmtD(d){return d?new Date(d).toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'}):'—';}
+function status(d){if(!d.expiry)return 'no-exp';const days=getDays(d.expiry);if(days<0)return 'expired';if(days<=30)return 'expiring';return 'active';}
+
+function updateStats(){
+  document.getElementById('stTotal').textContent=docs.length;
+  const totalBytes=docs.reduce((s,d)=>s+(d.file&&d.file.size?d.file.size:0),0);
+  const kb=totalBytes/1024;
+  document.getElementById('stStorage').textContent=kb>=1024?(kb/1024).toFixed(1)+' MB':kb>0?Math.round(kb)+' KB':'0 KB';
+  document.getElementById('stFiles').textContent=docs.filter(d=>d.file&&d.file.name).length;
+}
+
+function render(){
+  updateStats();
+  let data=docs.filter(d=>filter==='all'||status(d)===filter);
+  const grid=document.getElementById('docGrid');
+  const empty=document.getElementById('empty');
+  if(!data.length){grid.innerHTML='';empty.style.display='block';return;}
+  empty.style.display='none';
+  grid.innerHTML=data.map(d=>{
+    const st=status(d);
+    const days=getDays(d.expiry);
+    const stClass={'active':'st-active','expiring':'st-expiring','expired':'st-expired','no-exp':'st-none'}[st];
+    let chip='';
+    if(st==='active')chip=`<span class="chip chip-green">✅ Valid${days?` · ${days}d left`:''}</span>`;
+    else if(st==='expiring')chip=`<span class="chip chip-amber">⚠️ Expiring in ${days}d</span>`;
+    else if(st==='expired')chip=`<span class="chip chip-red">❌ Expired ${Math.abs(days)}d ago</span>`;
+    else chip=`<span class="chip chip-gray">♾️ No expiry</span>`;
+    return `<div class="doc-card ${stClass}">
+      <div class="doc-icon">${DOC_ICONS[d.type]||'📄'}</div>
+      <div class="doc-type">${d.type}</div>
+      ${d.notes?`<div class="doc-num">${d.notes}</div>`:''}
+      ${d.file?`<div class="file-badge" onclick="openFile('${d.id}')" title="Click to open file"><i class="fas fa-paperclip"></i>${d.file.name.length>20?d.file.name.slice(0,20)+'…':d.file.name}</div>`:''}
+      <div class="doc-actions">
+        <button class="btn btn-outline" onclick="openModal('${d.id}')"><i class="fas fa-pen" style="margin-right:4px;"></i>Edit</button>
+        <button class="btn btn-danger" onclick="del('${d.id}')"><i class="fas fa-trash" style="margin-right:4px;"></i>Delete</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function setFilter(f,el){filter=f;document.querySelectorAll('.pill').forEach(p=>p.classList.remove('active'));el.classList.add('active');render();}
+
+function openModal(id=null){
+  editId=id;
+  document.getElementById('mTitle').innerHTML=id
+    ?'<i class="fas fa-pen" style="color:var(--primary);margin-right:8px;"></i>Edit Document'
+    :'<i class="fas fa-plus-circle" style="color:var(--primary);margin-right:8px;"></i>Add Document';
+  document.getElementById('customTypeWrap').classList.remove('show');
+  if(id){
+    const d=docs.find(x=>x.id===id);
+    // check if it's a custom type
+    const stdTypes=['Aadhaar Card','PAN Card','Passport','Driving Licence','Voter ID','Birth Certificate','Health Insurance','Vehicle RC','Ration Card','Bank Passbook','Property Documents','Mark Sheet / Certificate','Employment Letter','Visa'];
+    if(stdTypes.includes(d.type)){
+      document.getElementById('dType').value=d.type;
+    } else {
+      document.getElementById('dType').value='Other';
+      document.getElementById('dCustomType').value=d.type;
+      document.getElementById('customTypeWrap').classList.add('show');
+    }
+    document.getElementById('dNotes').value=d.notes||'';
+  } else {
+    ['dNotes'].forEach(x=>document.getElementById(x).value='');
+    document.getElementById('dType').value='';
+    document.getElementById('dCustomType').value='';
+  }
+  clearFile();
+  document.getElementById('docModal').classList.add('open');
+}
+
+function closeModal(){document.getElementById('docModal').classList.remove('open');editId=null;}
+
+function saveDoc(){
+  let type=document.getElementById('dType').value;
+  if(!type){toast('Please select a document type','error');return;}
+  if(type==='Other'){
+    type=document.getElementById('dCustomType').value.trim();
+    if(!type){toast('Please enter your custom document type','error');document.getElementById('dCustomType').focus();return;}
+  }
+  const data={
+    id:editId||('D'+Date.now()),
+    type,
+    notes:document.getElementById('dNotes').value.trim(),
+    file:fileData
+  };
+  if(editId){const i=docs.findIndex(d=>d.id===editId);docs[i]=data;toast('Document updated!','success');}
+  else{docs.unshift(data);toast('Document saved!','success');}
+  localStorage.setItem('la_docs',JSON.stringify(docs));
+  closeModal();render();
+}
+
+function del(id){if(!confirm('Delete this document?'))return;docs=docs.filter(d=>d.id!==id);localStorage.setItem('la_docs',JSON.stringify(docs));render();toast('Document deleted','warn');}
+
+function handleFile(inp){
+  const f=inp.files[0];if(!f)return;
+  if(f.size>25*1024*1024){toast('File too large (max 25MB)','error');return;}
+  const reader=new FileReader();
+  reader.onload=function(e){
+    fileData={name:f.name,size:f.size,type:f.type,base64:e.target.result};
+    document.getElementById('fileName').textContent=f.name+' ('+Math.round(f.size/1024)+'KB)';
+    document.getElementById('filePreview').classList.add('show');
+    const ua=document.getElementById('uploadArea');
+    ua.innerHTML='<i class="fas fa-check-circle" style="font-size:1.4rem;color:var(--success);display:block;margin-bottom:6px;"></i><div style="font-size:0.82rem;color:var(--success);">File selected ✓</div>';
+    ua.classList.add('has-file');
+  };
+  reader.readAsDataURL(f);
+}
+function handleDrop(e){e.preventDefault();const f=e.dataTransfer.files[0];if(!f)return;const inp=document.getElementById('dFile');const dt=new DataTransfer();dt.items.add(f);inp.files=dt.files;handleFile(inp);}
+function clearFile(){fileData=null;document.getElementById('dFile').value='';document.getElementById('filePreview').classList.remove('show');const ua=document.getElementById('uploadArea');ua.innerHTML='<i class="fas fa-cloud-upload-alt" style="font-size:1.5rem;color:var(--muted);display:block;margin-bottom:8px;"></i><div style="font-size:0.84rem;color:var(--muted);">Click to upload or drag & drop</div><div style="font-size:0.74rem;color:var(--muted);margin-top:3px;">PDF, JPG, PNG • max 25MB</div>';ua.classList.remove('has-file');}
+
+document.getElementById('docModal').addEventListener('click',e=>{if(e.target===document.getElementById('docModal'))closeModal();});
+
+function toast(msg,type='success'){
+  const icons={success:'fa-circle-check',error:'fa-circle-xmark',warn:'fa-triangle-exclamation'};
+  const colors={success:'#10b981',error:'#ef4444',warn:'#f59e0b'};
+  const w=document.getElementById('toastWrap');const t=document.createElement('div');
+  t.className='toast';t.innerHTML=`<i class="fas ${icons[type]}" style="color:${colors[type]};"></i> ${msg}`;
+  w.appendChild(t);setTimeout(()=>{t.style.opacity='0';t.style.transition='opacity .4s';setTimeout(()=>t.remove(),400);},3000);
+}
+
+function openFile(id){
+  const d=docs.find(x=>x.id===id);
+  if(!d||!d.file||!d.file.base64){toast('No file data. Please re-upload the file.','warn');return;}
+  const a=document.createElement('a');
+  a.href=d.file.base64;
+  a.download=d.file.name;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+}
+
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sign In — Life Admin</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=Sora:wght@600;700&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+<style>
+  :root{--primary:#1a73e8;--accent:#00c6a7;--text:#1a1d2e;--muted:#6b7280;--border:#e2e8f0;--danger:#ef4444;--success:#10b981;--warning:#f59e0b;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:'DM Sans',sans-serif;min-height:100vh;background:linear-gradient(135deg,#1a1d2e 0%,#1a3a5c 50%,#0f4c75 100%);display:flex;align-items:center;justify-content:center;padding:20px;}
+  .card{background:#fff;border-radius:24px;padding:44px 40px;width:100%;max-width:460px;box-shadow:0 30px 80px rgba(0,0,0,0.3);animation:slideUp .4s ease;}
+  @keyframes slideUp{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:translateY(0)}}
+  .brand{display:flex;align-items:center;gap:12px;margin-bottom:32px;}
+  .brand-icon{width:46px;height:46px;background:linear-gradient(135deg,var(--primary),var(--accent));border-radius:14px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:20px;}
+  .brand-name{font-family:'Sora',sans-serif;font-size:1.3rem;font-weight:700;color:var(--text);}
+  .brand-sub{font-size:0.75rem;color:var(--muted);}
+  .tab-row{display:flex;background:#f1f5f9;border-radius:12px;padding:4px;margin-bottom:28px;}
+  .tab{flex:1;padding:9px;text-align:center;border-radius:9px;cursor:pointer;font-size:0.88rem;font-weight:500;color:var(--muted);transition:all .2s;}
+  .tab.active{background:#fff;color:var(--text);box-shadow:0 2px 8px rgba(0,0,0,0.08);}
+  .form-section{display:none;}
+  .form-section.active{display:block;}
+  .form-title{font-family:'Sora',sans-serif;font-size:1.25rem;font-weight:700;margin-bottom:6px;}
+  .form-sub{font-size:0.85rem;color:var(--muted);margin-bottom:24px;}
+  .form-group{margin-bottom:16px;}
+  label{display:block;font-size:0.78rem;font-weight:500;color:var(--text);margin-bottom:6px;}
+  .input-wrap{position:relative;}
+  .input-wrap i{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:14px;}
+  input{width:100%;padding:12px 14px 12px 40px;border:1.5px solid var(--border);border-radius:10px;font-family:'DM Sans',sans-serif;font-size:0.9rem;outline:none;transition:border .2s;color:var(--text);}
+  input:focus{border-color:var(--primary);}
+  input::placeholder{color:#aab4c4;}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  .btn{width:100%;padding:13px;border-radius:12px;border:none;font-family:'DM Sans',sans-serif;font-size:0.95rem;font-weight:600;cursor:pointer;transition:all .2s;margin-top:4px;}
+  .btn-primary{background:linear-gradient(135deg,var(--primary),#0d5fcf);color:#fff;}
+  .btn-primary:hover{transform:translateY(-1px);box-shadow:0 8px 24px rgba(26,115,232,0.4);}
+  .divider{display:flex;align-items:center;gap:12px;margin:20px 0;color:var(--muted);font-size:0.78rem;}
+  .divider::before,.divider::after{content:'';flex:1;height:1px;background:var(--border);}
+  .social-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:4px;}
+  .social-btn{padding:11px;border:1.5px solid var(--border);border-radius:10px;background:#fff;cursor:pointer;font-family:'DM Sans',sans-serif;font-size:0.82rem;font-weight:500;display:flex;align-items:center;justify-content:center;gap:8px;color:var(--text);transition:border .2s;}
+  .social-btn:hover{border-color:var(--primary);}
+  .role-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:8px;}
+  .role-card{border:2px solid var(--border);border-radius:12px;padding:14px 10px;text-align:center;cursor:pointer;transition:all .2s;}
+  .role-card:hover{border-color:var(--primary);}
+  .role-card.selected{border-color:var(--primary);background:#f0f7ff;}
+  .role-ico{font-size:1.6rem;margin-bottom:6px;}
+  .role-name{font-size:0.78rem;font-weight:600;}
+  .alert-box{padding:11px 14px;border-radius:10px;font-size:0.83rem;margin-bottom:16px;}
+  .alert-error{background:#fff0f0;border:1px solid #fecaca;color:#b91c1c;}
+  .alert-success{background:#f0fdf4;border:1px solid #bbf7d0;color:#15803d;}
+  .toast-wrap{position:fixed;bottom:24px;right:24px;z-index:999;display:flex;flex-direction:column;gap:10px;}
+  .toast{background:#1a1d2e;color:#fff;padding:12px 18px;border-radius:12px;font-size:0.83rem;display:flex;align-items:center;gap:10px;min-width:220px;animation:toastIn .3s ease;}
+  @keyframes toastIn{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:translateX(0)}}
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="brand">
+    <div class="brand-icon"><i class="fas fa-shield-halved"></i></div>
+    <div><div class="brand-name">Life Admin</div><div class="brand-sub">Your personal life assistant</div></div>
+  </div>
+
+  <div class="tab-row">
+    <div class="tab active" onclick="switchTab('login')">Sign In</div>
+    <div class="tab" onclick="switchTab('register')">Create Account</div>
+  </div>
+
+  <!-- LOGIN -->
+  <div class="form-section active" id="loginForm">
+    <div class="form-title">Welcome back 👋</div>
+    <div class="form-sub">Sign in to your Life Admin account</div>
+    <div id="loginAlert"></div>
+    <div class="form-group">
+      <label>Email Address</label>
+      <div class="input-wrap"><i class="fas fa-envelope"></i><input type="email" id="loginEmail" placeholder="your@email.com"/></div>
+    </div>
+    <div class="form-group">
+      <label>Password</label>
+      <div class="input-wrap"><i class="fas fa-lock"></i><input type="password" id="loginPw" placeholder="Your password"/></div>
+    </div>
+    <button class="btn btn-primary" onclick="doLogin()"><i class="fas fa-arrow-right-to-bracket" style="margin-right:8px;"></i>Sign In</button>
+    <div class="divider">or continue with</div>
+    <div class="social-row">
+      <button class="social-btn" onclick="socialLogin('Google')"><i class="fab fa-google" style="color:#ea4335;"></i> Google</button>
+      <button class="social-btn" onclick="socialLogin('Apple')"><i class="fab fa-apple"></i> Apple</button>
+    </div>
+  </div>
+
+  <!-- REGISTER -->
+  <div class="form-section" id="registerForm">
+    <div class="form-title">Create your account</div>
+    <div class="form-sub">Set up your Life Admin profile</div>
+    <div id="regAlert"></div>
+    <div class="row2">
+      <div class="form-group">
+        <label>First Name *</label>
+        <div class="input-wrap"><i class="fas fa-user"></i><input type="text" id="regFname" placeholder="First name"/></div>
+      </div>
+      <div class="form-group">
+        <label>Last Name *</label>
+        <div class="input-wrap"><i class="fas fa-user"></i><input type="text" id="regLname" placeholder="Last name"/></div>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Email Address *</label>
+      <div class="input-wrap"><i class="fas fa-envelope"></i><input type="email" id="regEmail" placeholder="your@email.com"/></div>
+    </div>
+    <div class="form-group">
+      <label>Phone Number</label>
+      <div class="input-wrap"><i class="fas fa-phone"></i><input type="tel" id="regPhone" placeholder="+91 XXXXX XXXXX"/></div>
+    </div>
+    <div class="form-group">
+      <label>Password *</label>
+      <div class="input-wrap"><i class="fas fa-lock"></i><input type="password" id="regPw" placeholder="Min. 6 characters"/></div>
+    </div>
+    <div class="form-group">
+      <label>I am a...</label>
+      <div class="role-grid">
+        <div class="role-card" onclick="selectRole('Student',this)"><div class="role-ico">🎓</div><div class="role-name">Student</div></div>
+        <div class="role-card" onclick="selectRole('Professional',this)"><div class="role-ico">💼</div><div class="role-name">Professional</div></div>
+        <div class="role-card" onclick="selectRole('Freelancer',this)"><div class="role-ico">🧑‍💻</div><div class="role-name">Freelancer</div></div>
+        <div class="role-card" onclick="selectRole('Homemaker',this)"><div class="role-ico">🏠</div><div class="role-name">Homemaker</div></div>
+        <div class="role-card" onclick="selectRole('Business Owner',this)"><div class="role-ico">🏢</div><div class="role-name">Business</div></div>
+        <div class="role-card" onclick="selectRole('Retired',this)"><div class="role-ico">🌿</div><div class="role-name">Retired</div></div>
+      </div>
+    </div>
+    <button class="btn btn-primary" onclick="doRegister()" style="margin-top:8px;"><i class="fas fa-user-plus" style="margin-right:8px;"></i>Create Account</button>
+  </div>
+</div>
+
+<div class="toast-wrap" id="toastWrap"></div>
+
+<script>
+const API = 'http://localhost:3000';
+let selectedRole = '';
+
+function switchTab(tab) {
+  document.querySelectorAll('.tab').forEach((t,i) => t.classList.toggle('active', (tab==='login'&&i===0)||(tab==='register'&&i===1)));
+  document.getElementById('loginForm').classList.toggle('active', tab==='login');
+  document.getElementById('registerForm').classList.toggle('active', tab==='register');
+}
+
+function selectRole(role, el) {
+  selectedRole = role;
+  document.querySelectorAll('.role-card').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+}
+
+async function doLogin() {
+  const email = document.getElementById('loginEmail').value.trim();
+  const pw = document.getElementById('loginPw').value.trim();
+  if (!email || !pw) { showAlert('loginAlert', 'Please fill in all fields', 'error'); return; }
+  if (!email.includes('@')) { showAlert('loginAlert', 'Please enter a valid email', 'error'); return; }
+
+  try {
+    const res = await fetch(API + '/api/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password: pw })
+    });
+    const data = await res.json();
+    if (res.ok && data.success) {
+      saveSession(data.user);
+      toast('Welcome back, ' + data.user.fname + '! 👋', 'success');
+      setTimeout(() => window.location.href = 'module7-dashboard.html', 900);
+    } else {
+      showAlert('loginAlert', data.error || 'Invalid email or password', 'error');
+    }
+  } catch (err) {
+    showAlert('loginAlert', 'Cannot connect to server. Is it running?', 'error');
+  }
+}
+
+async function doRegister() {
+  const fname = document.getElementById('regFname').value.trim();
+  const lname = document.getElementById('regLname').value.trim();
+  const email = document.getElementById('regEmail').value.trim();
+  const phone = document.getElementById('regPhone').value.trim();
+  const pw = document.getElementById('regPw').value.trim();
+  if (!fname || !lname || !email || !pw) { showAlert('regAlert', 'Please fill in all required fields', 'error'); return; }
+  if (!email.includes('@')) { showAlert('regAlert', 'Please enter a valid email', 'error'); return; }
+  if (pw.length < 6) { showAlert('regAlert', 'Password must be at least 6 characters', 'error'); return; }
+
+  try {
+    const res = await fetch(API + '/api/register', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ fname, lname, email, phone, password: pw, role: selectedRole || 'User' })
+    });
+    const data = await res.json();
+    if (res.ok && data.success) {
+      saveSession(data.user);
+      toast('Account created! Welcome, ' + fname + ' 🎉', 'success');
+      setTimeout(() => window.location.href = 'module7-dashboard.html', 900);
+    } else {
+      showAlert('regAlert', data.error || 'Registration failed', 'error');
+    }
+  } catch (err) {
+    showAlert('regAlert', 'Cannot connect to server. Is it running?', 'error');
+  }
+}
+
+function saveSession(user) {
+  localStorage.setItem('la_session', JSON.stringify({ ...user, loggedIn: true, at: new Date().toISOString() }));
+}
+
+function socialLogin(provider) {
+  toast('Signed in with ' + provider + '!', 'success');
+  const user = { fname: provider + ' User', lname: '', email: provider.toLowerCase() + '@demo.com', role: 'User' };
+  saveSession(user);
+  setTimeout(() => window.location.href = 'module7-dashboard.html', 900);
+}
+
+function showAlert(id, msg, type) {
+  document.getElementById(id).innerHTML = `<div class="alert-box alert-${type}">${msg}</div>`;
+}
+
+function toast(msg, type = 'success') {
+  const icons = { success: 'fa-circle-check', error: 'fa-circle-xmark', warn: 'fa-triangle-exclamation' };
+  const colors = { success: '#10b981', error: '#ef4444', warn: '#f59e0b' };
+  const w = document.getElementById('toastWrap');
+  const t = document.createElement('div');
+  t.className = 'toast';
+  t.innerHTML = `<i class="fas ${icons[type]}" style="color:${colors[type]};"></i> ${msg}`;
+  w.appendChild(t);
+  setTimeout(() => { t.style.opacity = '0'; t.style.transition = 'opacity .4s'; setTimeout(() => t.remove(), 400); }, 3000);
+}
+
+// Check if already logged in
+const session = JSON.parse(localStorage.getItem('la_session') || 'null');
+if (session && session.loggedIn) {
+  document.querySelector('.form-sub').textContent = 'You are already signed in as ' + session.fname + '.';
+}
+</script>
+</body>
+</html>

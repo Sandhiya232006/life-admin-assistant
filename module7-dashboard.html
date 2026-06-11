@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard — Life Admin</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=Sora:wght@600;700&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+  :root{--bg:#f0f4ff;--card:#fff;--border:#e2e8f0;--primary:#1a73e8;--accent:#00c6a7;--text:#1a1d2e;--muted:#6b7280;--success:#10b981;--warning:#f59e0b;--danger:#ef4444;--radius:16px;--sidebar:240px;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;min-height:100vh;display:flex;}
+
+  /* ══ SIDEBAR ══ */
+  .sidebar{width:var(--sidebar);background:#fff;border-right:1px solid var(--border);display:flex;flex-direction:column;position:fixed;top:0;left:0;height:100vh;z-index:100;}
+  .sb-brand{display:flex;align-items:center;gap:10px;padding:20px 18px 16px;border-bottom:1px solid var(--border);}
+  .sb-brand-icon{width:36px;height:36px;background:linear-gradient(135deg,var(--primary),var(--accent));border-radius:10px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:15px;}
+  .sb-brand-name{font-family:'Sora',sans-serif;font-size:1rem;font-weight:700;}
+  .sb-nav{flex:1;padding:14px 10px;overflow-y:auto;}
+  .sb-label{font-size:0.65rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);padding:10px 10px 6px;}
+  .sb-item{display:flex;align-items:center;gap:11px;padding:9px 12px;border-radius:10px;cursor:pointer;font-size:0.875rem;font-weight:500;color:var(--muted);transition:all .18s;text-decoration:none;margin-bottom:2px;}
+  .sb-item:hover{background:#f0f7ff;color:var(--primary);}
+  .sb-item.active{background:#eff6ff;color:var(--primary);font-weight:600;}
+  .sb-item i{width:18px;text-align:center;font-size:0.9rem;}
+  .sb-badge{margin-left:auto;background:var(--danger);color:#fff;font-size:0.6rem;font-weight:700;padding:2px 6px;border-radius:20px;}
+  /* Profile area in sidebar bottom */
+  .sb-profile{padding:14px 16px;border-top:1px solid var(--border);display:flex;align-items:center;gap:10px;cursor:pointer;transition:background .18s;border-radius:0 0 0 0;}
+  .sb-profile:hover{background:#f8faff;}
+  .sb-avatar{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,var(--primary),var(--accent));display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:0.9rem;flex-shrink:0;}
+  .sb-profile-info{flex:1;min-width:0;}
+  .sb-profile-name{font-size:0.82rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .sb-profile-role{font-size:0.68rem;color:var(--muted);}
+
+  /* ══ MAIN ══ */
+  .main{margin-left:var(--sidebar);flex:1;display:flex;flex-direction:column;min-height:100vh;}
+
+  /* ══ TOPBAR ══ */
+  .topbar{background:#fff;border-bottom:1px solid var(--border);padding:0 28px;display:flex;align-items:center;justify-content:space-between;height:60px;position:sticky;top:0;z-index:50;}
+  .topbar-left{display:flex;align-items:center;gap:12px;}
+  .topbar-title{font-family:'Sora',sans-serif;font-size:1rem;font-weight:700;}
+  .date-chip{background:#f1f5f9;border-radius:8px;padding:5px 13px;font-size:0.78rem;color:var(--muted);}
+  .topbar-right{display:flex;align-items:center;gap:8px;}
+  .icon-btn{width:38px;height:38px;border-radius:10px;border:1.5px solid var(--border);background:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--muted);font-size:14px;position:relative;transition:all .18s;}
+  .icon-btn:hover{border-color:var(--primary);color:var(--primary);}
+  .notif-dot{width:9px;height:9px;background:var(--danger);border-radius:50%;position:absolute;top:3px;right:3px;border:2px solid #fff;}
+  /* Profile pill in topbar */
+  .profile-pill{display:flex;align-items:center;gap:8px;padding:5px 12px 5px 6px;border:1.5px solid var(--border);border-radius:30px;cursor:pointer;background:#fff;transition:all .18s;}
+  .profile-pill:hover{border-color:var(--primary);}
+  .profile-pill-avatar{width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,var(--primary),var(--accent));display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:0.75rem;}
+  .profile-pill-name{font-size:0.8rem;font-weight:600;max-width:100px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+
+  /* ══ ALERT STRIP ══ */
+  .alert-strip{background:linear-gradient(135deg,#fff7ed,#fef3c7);border-bottom:1px solid #fde68a;padding:11px 28px;display:flex;align-items:center;gap:12px;}
+  .alert-strip i{color:var(--warning);}
+  .as-text strong{display:block;font-size:0.87rem;color:#92400e;}
+  .as-text span{font-size:0.77rem;color:#b45309;}
+  .as-btn{background:var(--warning);color:#fff;border:none;border-radius:8px;padding:6px 14px;font-size:0.78rem;font-weight:600;cursor:pointer;white-space:nowrap;margin-left:auto;}
+
+  /* ══ CONTAINER ══ */
+  .container{max-width:1040px;margin:0 auto;padding:28px 24px;width:100%;}
+
+  /* ══ GREETING ══ */
+  .greeting-row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;margin-bottom:28px;}
+  .greeting-title{font-family:'Sora',sans-serif;font-size:1.5rem;font-weight:700;margin-bottom:4px;}
+  .greeting-sub{color:var(--muted);font-size:0.88rem;}
+
+  /* ══ SECTION LABEL ══ */
+  .section-label{font-family:'Sora',sans-serif;font-size:0.78rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-bottom:14px;}
+
+  /* ══ QUICK TILES ══ */
+  .tiles-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:12px;margin-bottom:28px;}
+  .tile{background:#fff;border:1.5px solid var(--border);border-radius:var(--radius);padding:16px 10px;text-align:center;cursor:pointer;transition:all .2s;text-decoration:none;color:var(--text);display:block;}
+  .tile:hover{transform:translateY(-3px);box-shadow:0 8px 24px rgba(0,0,0,.09);}
+  .tile-icon{font-size:1.8rem;margin-bottom:8px;}
+  .tile-name{font-size:0.78rem;font-weight:600;}
+  .tile-sub{font-size:0.68rem;color:var(--muted);margin-top:3px;}
+  .tile.has-alert{border-color:#fde68a;background:linear-gradient(135deg,#fffdf5,#fff);}
+  .tile.has-danger{border-color:#fecaca;background:linear-gradient(135deg,#fff9f9,#fff);}
+
+  /* ══ HEALTH SCORE ══ */
+  .health-card{background:#fff;border:1px solid var(--border);border-radius:var(--radius);padding:22px;margin-bottom:24px;}
+  .health-row{display:flex;align-items:center;gap:20px;margin-bottom:16px;}
+  .health-ring{width:76px;height:76px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+  .health-inner{width:58px;height:58px;border-radius:50%;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;}
+  .health-score{font-family:'Sora',sans-serif;font-size:1.1rem;font-weight:700;line-height:1;}
+  .health-bars{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;}
+  .hb-label{font-size:0.68rem;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:5px;}
+  .hb-track{background:#f1f5f9;border-radius:999px;height:5px;overflow:hidden;margin-bottom:4px;}
+  .hb-fill{height:100%;border-radius:999px;transition:width .8s;}
+  .hb-pct{font-size:0.75rem;font-weight:600;}
+
+  /* ══ METRIC CARDS ══ */
+  .metrics-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:24px;}
+  .metric-card{background:#fff;border:1px solid var(--border);border-radius:var(--radius);padding:20px;cursor:pointer;transition:all .2s;position:relative;overflow:hidden;}
+  .metric-card:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(0,0,0,.07);}
+  .metric-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;}
+  .mc-blue::before{background:var(--primary);}
+  .mc-amber::before{background:var(--warning);}
+  .mc-green::before{background:var(--success);}
+  .mc-red::before{background:var(--danger);}
+  .mc-label{font-size:0.72rem;font-weight:500;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px;}
+  .mc-val{font-family:'Sora',sans-serif;font-size:1.9rem;font-weight:700;line-height:1;margin-bottom:5px;}
+  .mc-sub{font-size:0.75rem;color:var(--muted);}
+  .mc-icon{position:absolute;top:16px;right:16px;font-size:1.4rem;opacity:.1;}
+
+  /* ══ CHARTS ══ */
+  .charts-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:24px;}
+  .chart-card{background:#fff;border:1px solid var(--border);border-radius:var(--radius);padding:20px;}
+  .chart-title{font-family:'Sora',sans-serif;font-size:0.88rem;font-weight:700;margin-bottom:16px;}
+  .chart-wrap{position:relative;height:190px;}
+
+  /* ══ BOTTOM PANELS ══ */
+  .bottom-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:28px;}
+  .panel{background:#fff;border:1px solid var(--border);border-radius:var(--radius);padding:20px;}
+  .panel-title{font-family:'Sora',sans-serif;font-size:0.9rem;font-weight:700;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;}
+  .panel-link{font-size:0.75rem;color:var(--primary);cursor:pointer;font-weight:500;}
+  .prow{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #f1f5f9;}
+  .prow:last-child{border-bottom:none;}
+  .prow-ico{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1rem;flex-shrink:0;}
+  .prow-body{flex:1;}
+  .prow-name{font-size:0.85rem;font-weight:500;}
+  .prow-meta{font-size:0.74rem;color:var(--muted);}
+  .prow-val{font-size:0.82rem;font-weight:600;}
+  .chip{display:inline-flex;font-size:0.68rem;font-weight:600;padding:2px 8px;border-radius:20px;}
+  .chip-green{background:#dcfce7;color:#15803d;}
+  .chip-red{background:#fee2e2;color:#b91c1c;}
+  .chip-amber{background:#fef3c7;color:#92400e;}
+
+  /* ══ SIDE PANELS (Notifications / Settings / Profile) ══ */
+  .side-panel{display:none;position:fixed;top:0;right:0;width:360px;height:100vh;background:#fff;box-shadow:-8px 0 40px rgba(0,0,0,.13);z-index:400;overflow-y:auto;transform:translateX(100%);transition:transform .3s ease;}
+  .side-panel.open{display:block;transform:translateX(0);}
+  .panel-head{padding:20px 22px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:#fff;z-index:1;}
+  .panel-head-title{font-family:'Sora',sans-serif;font-weight:700;font-size:0.95rem;display:flex;align-items:center;gap:8px;}
+  .sp-close{width:28px;height:28px;border-radius:8px;border:none;background:#f1f5f9;cursor:pointer;color:var(--muted);font-size:12px;}
+  .sp-close:hover{background:#fee2e2;color:var(--danger);}
+  .overlay-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.3);z-index:399;}
+  .overlay-bg.show{display:block;}
+
+  /* Notif items */
+  .notif-item{background:#f8faff;border:1px solid var(--border);border-radius:12px;padding:13px 15px;margin-bottom:10px;display:flex;gap:12px;align-items:flex-start;}
+  .notif-item.critical{border-left:3px solid var(--danger);background:#fff9f9;}
+  .notif-item.warning{border-left:3px solid var(--warning);background:#fffdf0;}
+  .notif-ico{font-size:1.2rem;flex-shrink:0;}
+  .notif-title{font-size:0.85rem;font-weight:600;margin-bottom:2px;}
+  .notif-sub{font-size:0.74rem;color:var(--muted);}
+  .empty-panel{text-align:center;padding:40px 20px;color:var(--muted);}
+
+  /* Settings */
+  .settings-section{margin-bottom:20px;}
+  .settings-group-label{font-size:0.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin-bottom:10px;}
+  .settings-inner{background:#fff;border:1px solid var(--border);border-radius:12px;padding:4px 14px;}
+  .settings-row{display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid #f1f5f9;}
+  .settings-row:last-child{border-bottom:none;}
+  .sr-title{font-size:0.88rem;font-weight:500;}
+  .sr-sub{font-size:0.74rem;color:var(--muted);}
+  .toggle{position:relative;width:44px;height:24px;flex-shrink:0;}
+  .toggle input{opacity:0;width:0;height:0;}
+  .toggle-slider{position:absolute;inset:0;background:#e2e8f0;border-radius:999px;cursor:pointer;transition:background .2s;}
+  .toggle-slider:before{content:'';position:absolute;width:18px;height:18px;border-radius:50%;background:#fff;left:3px;top:3px;transition:transform .2s;}
+  .toggle input:checked+.toggle-slider{background:var(--primary);}
+  .toggle input:checked+.toggle-slider:before{transform:translateX(20px);}
+  .settings-btn{width:100%;text-align:left;padding:12px 14px;border-radius:10px;border:1.5px solid var(--border);background:#fff;cursor:pointer;font-family:'DM Sans',sans-serif;font-size:0.85rem;margin-bottom:8px;transition:all .18s;display:flex;align-items:center;gap:8px;}
+  .settings-btn:hover{border-color:var(--primary);color:var(--primary);}
+  .settings-btn.danger:hover{border-color:var(--danger);color:var(--danger);}
+
+  /* Profile panel */
+  .profile-header{background:linear-gradient(135deg,var(--primary),var(--accent));padding:32px 22px 24px;text-align:center;}
+  .profile-big-avatar{width:72px;height:72px;border-radius:50%;background:rgba(255,255,255,.25);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:1.6rem;margin:0 auto 12px;border:3px solid rgba(255,255,255,.5);}
+  .profile-name{font-family:'Sora',sans-serif;font-size:1.1rem;font-weight:700;color:#fff;margin-bottom:4px;}
+  .profile-email{font-size:0.8rem;color:rgba(255,255,255,.8);}
+  .profile-role-chip{display:inline-flex;background:rgba(255,255,255,.2);color:#fff;font-size:0.72rem;font-weight:600;padding:3px 10px;border-radius:20px;margin-top:8px;}
+  .profile-stat-row{display:grid;grid-template-columns:repeat(3,1fr);gap:0;border-bottom:1px solid var(--border);}
+  .profile-stat{text-align:center;padding:14px 8px;border-right:1px solid var(--border);}
+  .profile-stat:last-child{border-right:none;}
+  .profile-stat-n{font-family:'Sora',sans-serif;font-size:1.2rem;font-weight:700;color:var(--primary);}
+  .profile-stat-l{font-size:0.65rem;color:var(--muted);text-transform:uppercase;margin-top:2px;}
+  .profile-menu-item{display:flex;align-items:center;gap:12px;padding:14px 22px;border-bottom:1px solid #f1f5f9;cursor:pointer;transition:background .15s;font-size:0.88rem;font-weight:500;}
+  .profile-menu-item:hover{background:#f8faff;}
+  .profile-menu-item i{width:18px;text-align:center;color:var(--muted);}
+  .profile-menu-item.danger-item{color:var(--danger);}
+  .profile-menu-item.danger-item i{color:var(--danger);}
+
+  .toast-wrap{position:fixed;bottom:24px;right:24px;z-index:9999;display:flex;flex-direction:column;gap:10px;}
+  .toast{background:#1a1d2e;color:#fff;padding:12px 18px;border-radius:12px;font-size:0.83rem;display:flex;align-items:center;gap:10px;min-width:220px;animation:toastIn .3s ease;}
+  @keyframes toastIn{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:translateX(0)}}
+
+  @media(max-width:900px){.metrics-grid{grid-template-columns:repeat(2,1fr);}.bottom-grid,.charts-grid{grid-template-columns:1fr;}.health-bars{grid-template-columns:repeat(2,1fr);}.side-panel{width:100%;}}
+  @media(max-width:768px){.sidebar{transform:translateX(-100%);}.main{margin-left:0;}.tiles-grid{grid-template-columns:repeat(4,1fr);}}
+</style>
+</head>
+<body>
+
+<!-- ════════════════════════════════════════
+     SIDEBAR
+════════════════════════════════════════ -->
+<aside class="sidebar">
+  <div class="sb-brand">
+    <div class="sb-brand-icon"><i class="fas fa-circle-check"></i></div>
+    <div class="sb-brand-name">Life Admin</div>
+  </div>
+  <nav class="sb-nav">
+    <div class="sb-label">Main</div>
+    <a class="sb-item active" href="module7-dashboard.html"><i class="fas fa-house"></i> Dashboard</a>
+    <div class="sb-label">Modules</div>
+    <a class="sb-item" href="module2-documents.html"><i class="fas fa-file-lines"></i> Documents</a>
+    <a class="sb-item" href="module3-financial.html"><i class="fas fa-wallet"></i> Financial</a>
+    <a class="sb-item" href="module4-subscriptions.html"><i class="fas fa-rotate"></i> Subscriptions</a>
+    <a class="sb-item" href="module5-tasks.html"><i class="fas fa-list-check"></i> Tasks</a>
+    <a class="sb-item" href="module6-alerts.html"><i class="fas fa-bell"></i> Alerts <span class="sb-badge" id="sbAlertBadge" style="display:none;">!</span></a>
+    <a class="sb-item" href="module8-securenotes.html"><i class="fas fa-lock"></i> Secure Notes</a>
+</nav>
+  <!-- Profile in sidebar footer -->
+  <div class="sb-profile" onclick="openProfile()">
+    <div class="sb-avatar" id="sbAvatar">?</div>
+    <div class="sb-profile-info">
+      <div class="sb-profile-name" id="sbName">Guest</div>
+      <div class="sb-profile-role" id="sbRole">Not signed in</div>
+    </div>
+    <i class="fas fa-chevron-right" style="color:var(--muted);font-size:0.7rem;"></i>
+  </div>
+</aside>
+
+<!-- ════════════════════════════════════════
+     MAIN
+════════════════════════════════════════ -->
+<div class="main">
+
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div class="topbar-left">
+      <div class="topbar-title">Dashboard</div>
+      <div class="date-chip" id="dateChip"></div>
+    </div>
+    <div class="topbar-right">
+      <!-- Notification bell -->
+      <div class="icon-btn" onclick="openNotif()" title="Notifications">
+        <i class="fas fa-bell"></i>
+        <div class="notif-dot" id="notifDot" style="display:none;"></div>
+      </div>
+      <!-- Settings gear -->
+      <div class="icon-btn" onclick="openSettings()" title="Settings">
+        <i class="fas fa-gear"></i>
+      </div>
+      <!-- Profile pill -->
+      <div class="profile-pill" onclick="openProfile()">
+        <div class="profile-pill-avatar" id="topAvatar">?</div>
+        <div class="profile-pill-name" id="topName">Account</div>
+        <i class="fas fa-chevron-down" style="color:var(--muted);font-size:0.65rem;"></i>
+      </div>
+    </div>
+  </div>
+
+  <!-- ALERT STRIP -->
+  <div class="alert-strip" id="alertStrip" style="display:none;">
+    <i class="fas fa-triangle-exclamation" style="font-size:1.1rem;"></i>
+    <div class="as-text">
+      <strong id="alertStripTitle">Items need attention</strong>
+      <span id="alertStripSub"></span>
+    </div>
+    <button class="as-btn" onclick="openNotif()">View Alerts</button>
+  </div>
+
+  <!-- CONTAINER -->
+  <div class="container">
+
+    <!-- GREETING -->
+    <div class="greeting-row">
+      <div>
+        <div class="greeting-title" id="greeting">Good day! 👋</div>
+        <div class="greeting-sub" id="greetingSub">Here's your Life Admin overview</div>
+      </div>
+    </div>
+
+    <!-- QUICK TILES -->
+    <div class="section-label">Quick Access</div>
+    <div class="tiles-grid">
+      <a class="tile" href="module2-documents.html" id="tileDoc">
+        <div class="tile-icon">📄</div>
+        <div class="tile-name">Documents</div>
+        <div class="tile-sub" id="tileDocSub">—</div>
+      </a>
+      <a class="tile" href="module3-financial.html" id="tileBill">
+        <div class="tile-icon">💳</div>
+        <div class="tile-name">Bills</div>
+        <div class="tile-sub" id="tileBillSub">—</div>
+      </a>
+      <a class="tile" href="module4-subscriptions.html" id="tileSub">
+        <div class="tile-icon">🔄</div>
+        <div class="tile-name">Subscriptions</div>
+        <div class="tile-sub" id="tileSubSub">—</div>
+      </a>
+      <a class="tile" href="module5-tasks.html" id="tileTask">
+        <div class="tile-icon">✅</div>
+        <div class="tile-name">Tasks</div>
+        <div class="tile-sub" id="tileTaskSub">—</div>
+      </a>
+      <a class="tile" href="module6-alerts.html" id="tileAlert">
+        <div class="tile-icon">🔔</div>
+        <div class="tile-name">Alerts</div>
+        <div class="tile-sub" id="tileAlertSub">—</div>
+      </a>
+      <a class="tile" href="index.html">
+        <div class="tile-icon">👤</div>
+        <div class="tile-name">Profile</div>
+        <div class="tile-sub">My Account</div>
+      </a>
+    </div>
+
+    <!-- HEALTH SCORE -->
+    <div class="health-card">
+      <div class="health-row">
+        <div class="health-ring" id="healthRing" style="background:conic-gradient(#e2e8f0 360deg,#f1f5f9 0deg);">
+          <div class="health-inner">
+            <div class="health-score" id="healthScore">—</div>
+            <div style="font-size:0.6rem;color:var(--muted);">/100</div>
+          </div>
+        </div>
+        <div>
+          <div style="font-family:'Sora',sans-serif;font-weight:700;font-size:1rem;margin-bottom:4px;" id="healthTitle">Life Admin Health</div>
+          <div style="font-size:0.82rem;color:var(--muted);" id="healthDesc">Add your data to see your score</div>
+        </div>
+      </div>
+      <div class="health-bars">
+        <div><div class="hb-label">Documents</div><div class="hb-track"><div class="hb-fill" id="hbDoc" style="background:var(--success);width:0%;"></div></div><div class="hb-pct" id="hbDocP">—</div></div>
+        <div><div class="hb-label">Finances</div><div class="hb-track"><div class="hb-fill" id="hbFin" style="background:var(--warning);width:0%;"></div></div><div class="hb-pct" id="hbFinP">—</div></div>
+        <div><div class="hb-label">Tasks</div><div class="hb-track"><div class="hb-fill" id="hbTask" style="background:var(--primary);width:0%;"></div></div><div class="hb-pct" id="hbTaskP">—</div></div>
+        <div><div class="hb-label">Subscriptions</div><div class="hb-track"><div class="hb-fill" id="hbSub" style="background:var(--accent);width:0%;"></div></div><div class="hb-pct" id="hbSubP">—</div></div>
+      </div>
+    </div>
+
+    <!-- METRIC CARDS -->
+    <div class="metrics-grid">
+      <div class="metric-card mc-blue" onclick="location.href='module2-documents.html'">
+        <div class="mc-label">Documents</div>
+        <div class="mc-val" id="mcDocs">0</div>
+        <div class="mc-sub" id="mcDocSub">none saved yet</div>
+        <i class="fas fa-id-card mc-icon"></i>
+      </div>
+      <div class="metric-card mc-amber" onclick="location.href='module3-financial.html'">
+        <div class="mc-label">Bills Pending</div>
+        <div class="mc-val" id="mcBills">0</div>
+        <div class="mc-sub" id="mcBillSub">all clear</div>
+        <i class="fas fa-file-invoice mc-icon"></i>
+      </div>
+      <div class="metric-card mc-green" onclick="location.href='module4-subscriptions.html'">
+        <div class="mc-label">Subscriptions</div>
+        <div class="mc-val" id="mcSubs">0</div>
+        <div class="mc-sub" id="mcSubSub">none tracked</div>
+        <i class="fas fa-rotate mc-icon"></i>
+      </div>
+      <div class="metric-card mc-red" onclick="location.href='module5-tasks.html'">
+        <div class="mc-label">Pending Tasks</div>
+        <div class="mc-val" id="mcTasks">0</div>
+        <div class="mc-sub" id="mcTaskSub">nothing due</div>
+        <i class="fas fa-list-check mc-icon"></i>
+      </div>
+    </div>
+
+    <!-- CHARTS (shown only when data exists) -->
+    <div class="charts-grid" id="chartsGrid" style="display:none;">
+      <div class="chart-card">
+        <div class="chart-title">📊 Expense Breakdown</div>
+        <div class="chart-wrap"><canvas id="expChart"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">✅ Task Progress</div>
+        <div class="chart-wrap"><canvas id="taskChart"></canvas></div>
+      </div>
+    </div>
+
+    <!-- TODAY'S TASKS + UPCOMING BILLS -->
+    <div class="bottom-grid">
+      <div class="panel">
+        <div class="panel-title">📋 Today's Tasks <span class="panel-link" onclick="location.href='module5-tasks.html'">See all →</span></div>
+        <div id="todayTaskPanel"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-title">💳 Upcoming Bills <span class="panel-link" onclick="location.href='module3-financial.html'">See all →</span></div>
+        <div id="upcomingBillPanel"></div>
+      </div>
+    </div>
+
+  </div><!-- /container -->
+</div><!-- /main -->
+
+<!-- ════════════════════════════════════════
+     NOTIFICATION SIDE PANEL
+════════════════════════════════════════ -->
+<div class="side-panel" id="notifPanel">
+  <div class="panel-head">
+    <div class="panel-head-title"><i class="fas fa-bell" style="color:var(--primary);"></i> Notifications</div>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <span onclick="markAllRead()" style="font-size:0.75rem;color:var(--primary);cursor:pointer;font-weight:500;">Mark all read</span>
+      <button class="sp-close" onclick="closeNotif()"><i class="fas fa-times"></i></button>
+    </div>
+  </div>
+  <div style="padding:16px;" id="notifContent"></div>
+</div>
+
+<!-- ════════════════════════════════════════
+     SETTINGS SIDE PANEL
+════════════════════════════════════════ -->
+<div class="side-panel" id="settingsPanel">
+  <div class="panel-head">
+    <div class="panel-head-title"><i class="fas fa-gear" style="color:var(--primary);"></i> Settings</div>
+    <button class="sp-close" onclick="closeSettings()"><i class="fas fa-times"></i></button>
+  </div>
+  <div style="padding:20px;">
+    <div class="settings-section">
+      <div class="settings-group-label">Appearance</div>
+      <div class="settings-inner">
+        <div class="settings-row">
+          <div><div class="sr-title">Dark Mode</div><div class="sr-sub">Switch to dark theme</div></div>
+          <label class="toggle"><input type="checkbox" id="darkToggle" onchange="toggleDark(this.checked)"><span class="toggle-slider"></span></label>
+        </div>
+      </div>
+    </div>
+    <div class="settings-section">
+      <div class="settings-group-label">Notifications</div>
+      <div class="settings-inner">
+        <div class="settings-row">
+          <div><div class="sr-title">Document Expiry Alerts</div><div class="sr-sub">30, 7 & 1 day warnings</div></div>
+          <label class="toggle"><input type="checkbox" checked onchange="showToast('Saved','success')"><span class="toggle-slider"></span></label>
+        </div>
+        <div class="settings-row">
+          <div><div class="sr-title">Bill Due Reminders</div><div class="sr-sub">3 days before due</div></div>
+          <label class="toggle"><input type="checkbox" checked onchange="showToast('Saved','success')"><span class="toggle-slider"></span></label>
+        </div>
+        <div class="settings-row">
+          <div><div class="sr-title">Subscription Renewals</div><div class="sr-sub">7 days before renewal</div></div>
+          <label class="toggle"><input type="checkbox" checked onchange="showToast('Saved','success')"><span class="toggle-slider"></span></label>
+        </div>
+        <div class="settings-row">
+          <div><div class="sr-title">Daily Task Reset</div><div class="sr-sub">Recurring tasks refresh daily</div></div>
+          <label class="toggle"><input type="checkbox" checked onchange="showToast('Saved','success')"><span class="toggle-slider"></span></label>
+        </div>
+      </div>
+    </div>
+    <div class="settings-section">
+      <div class="settings-group-label">Data & Privacy</div>
+      <button class="settings-btn" onclick="exportData()"><i class="fas fa-download" style="color:var(--primary);"></i>Export All Data (JSON)</button>
+      <button class="settings-btn danger" onclick="clearAll()"><i class="fas fa-trash" style="color:var(--danger);"></i>Clear All Data</button>
+    </div>
+    <div class="settings-section">
+      <div class="settings-group-label">About</div>
+      <div style="background:#f8faff;border:1px solid var(--border);border-radius:12px;padding:14px;font-size:0.82rem;color:var(--muted);line-height:1.7;">
+        <strong style="color:var(--text);">Life Admin v1.0</strong> — Your personal life assistant<br>
+        All data is stored on your device only. Nothing is sent to any server.
+      </div>
+    </div>
+    <button class="settings-btn danger" onclick="logout()" style="margin-top:4px;"><i class="fas fa-right-from-bracket" style="color:var(--danger);"></i>Sign Out</button>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════
+     PROFILE SIDE PANEL
+════════════════════════════════════════ -->
+<div class="side-panel" id="profilePanel">
+  <div class="panel-head">
+    <div class="panel-head-title"><i class="fas fa-user" style="color:var(--primary);"></i> My Profile</div>
+    <button class="sp-close" onclick="closeProfile()"><i class="fas fa-times"></i></button>
+  </div>
+  <!-- Profile header with avatar -->
+  <div class="profile-header">
+    <div class="profile-big-avatar" id="profileAvatar">?</div>
+    <div class="profile-name" id="profileName">Guest User</div>
+    <div class="profile-email" id="profileEmail">—</div>
+    <div class="profile-role-chip" id="profileRole">User</div>
+  </div>
+  <!-- Stats -->
+  <div class="profile-stat-row">
+    <div class="profile-stat">
+      <div class="profile-stat-n" id="psDocs">0</div>
+      <div class="profile-stat-l">Docs</div>
+    </div>
+    <div class="profile-stat">
+      <div class="profile-stat-n" id="psBills">0</div>
+      <div class="profile-stat-l">Bills</div>
+    </div>
+    <div class="profile-stat">
+      <div class="profile-stat-n" id="psTasks">0</div>
+      <div class="profile-stat-l">Tasks</div>
+    </div>
+  </div>
+  <!-- Menu items -->
+  <div class="profile-menu-item" onclick="location.href='module2-documents.html'">
+    <i class="fas fa-file-lines"></i> My Documents
+  </div>
+  <div class="profile-menu-item" onclick="location.href='module3-financial.html'">
+    <i class="fas fa-wallet"></i> My Bills & Payments
+  </div>
+  <div class="profile-menu-item" onclick="location.href='module4-subscriptions.html'">
+    <i class="fas fa-rotate"></i> My Subscriptions
+  </div>
+  <div class="profile-menu-item" onclick="location.href='module5-tasks.html'">
+    <i class="fas fa-list-check"></i> My Tasks & Goals
+  </div>
+  <div class="profile-menu-item" onclick="openSettings();closeProfile();">
+    <i class="fas fa-gear"></i> Settings
+  </div>
+  <div class="profile-menu-item danger-item" onclick="logout()">
+    <i class="fas fa-right-from-bracket"></i> Sign Out
+  </div>
+</div>
+
+<div class="overlay-bg" id="overlayBg" onclick="closePanels()"></div>
+<div class="toast-wrap" id="toastWrap"></div>
+
+<!-- ════════════════════════════════════════
+     SCRIPT
+════════════════════════════════════════ -->
+<script>
+/* ─── AUTH GUARD ─────────────────────────────────────
+   If no session found → redirect to login page        */
+const session = JSON.parse(localStorage.getItem('la_session') || 'null');
+if (!session || !session.loggedIn) {
+  window.location.href = 'index.html';
+}
+
+/* ─── HELPERS ───────────────────────────────────────── */
+function g(id){ return document.getElementById(id); }
+function getDays(d){ if(!d)return null; const t=new Date(); t.setHours(0,0,0,0); return Math.ceil((new Date(d)-t)/86400000); }
+function fmtD(d){ return d ? new Date(d).toLocaleDateString('en-IN',{day:'2-digit',month:'short'}) : '—'; }
+function fmt(n){ return '₹'+Number(n||0).toLocaleString('en-IN'); }
+function monthlyEquiv(cost,freq){ if(freq==='Yearly')return cost/12; if(freq==='Quarterly')return cost/3; if(freq==='Half-Yearly')return cost/6; return Number(cost||0); }
+
+/* ─── LOAD DATA FROM localStorage ──────────────────── */
+const docs  = JSON.parse(localStorage.getItem('la_docs')  || '[]');
+const bills = JSON.parse(localStorage.getItem('la_bills') || '[]');
+const subs  = JSON.parse(localStorage.getItem('la_subs')  || '[]');
+const tasks = JSON.parse(localStorage.getItem('la_tasks') || '[]');
+
+function billAmt(b){ return +(b.amount||b.amt||0); }
+function billDue(b){ return b.due||b.dueDate||''; }
+function billSt(b){ if((b.status||'')=='paid')return 'paid'; const d=getDays(billDue(b)); if(d===null)return 'upcoming'; if(d<0)return 'overdue'; if(d<=7)return 'due-soon'; return 'upcoming'; }
+function docSt(d){ if(!d.expiry)return 'no-exp'; const days=getDays(d.expiry); if(days<0)return 'expired'; if(days<=30)return 'expiring'; return 'active'; }
+
+/* ─── INIT ──────────────────────────────────────────── */
+function init(){
+  setUserInfo();
+  setDateGreeting();
+  setMetrics();
+  renderTodayTasks();
+  renderUpcomingBills();
+  buildNotifs();
+  if(bills.length||subs.length||tasks.length) buildCharts();
+}
+
+/* ─── USER INFO ─────────────────────────────────────── */
+function setUserInfo(){
+  const u = session || {};
+  const fname = u.fname || 'Guest';
+  const lname = u.lname || '';
+  const fullName = (fname+' '+lname).trim();
+  const initials = fname.charAt(0).toUpperCase() + (lname ? lname.charAt(0).toUpperCase() : '');
+  const role = u.role || 'User';
+  const email = u.email || '—';
+
+  // Sidebar
+  g('sbAvatar').textContent = initials;
+  g('sbName').textContent = fullName;
+  g('sbRole').textContent = role;
+
+  // Topbar pill
+  g('topAvatar').textContent = initials;
+  g('topName').textContent = fname;
+
+  // Profile panel
+  g('profileAvatar').textContent = initials;
+  g('profileName').textContent = fullName;
+  g('profileEmail').textContent = email;
+  g('profileRole').textContent = role;
+  g('psDocs').textContent = docs.length;
+  g('psBills').textContent = bills.length;
+  g('psTasks').textContent = tasks.length;
+}
+
+/* ─── DATE & GREETING ───────────────────────────────── */
+function setDateGreeting(){
+  const now = new Date();
+  g('dateChip').textContent = now.toLocaleDateString('en-IN',{weekday:'short',day:'2-digit',month:'long',year:'numeric'});
+  const hour = now.getHours();
+  const timeWord = hour<12 ? 'morning' : hour<17 ? 'afternoon' : 'evening';
+  const fname = session ? session.fname : 'there';
+  g('greeting').textContent = `Good ${timeWord}, ${fname}! 👋`;
+  g('greetingSub').textContent = 'Here\'s your Life Admin overview for today';
+}
+
+/* ─── METRICS ───────────────────────────────────────── */
+function setMetrics(){
+  // DOCS
+  const docExpd = docs.filter(d=>docSt(d)==='expired').length;
+  const docExp  = docs.filter(d=>docSt(d)==='expiring').length;
+  g('mcDocs').textContent = docs.length;
+  g('mcDocSub').textContent = docs.length ? ((docExpd?docExpd+' expired · ':'')+(docExp?docExp+' expiring soon':'all valid')) : 'none saved yet';
+  g('tileDocSub').textContent = docs.length ? docs.length+' saved' : 'Add docs';
+  if(docExpd>0) g('tileDoc').classList.add('has-danger');
+  else if(docExp>0) g('tileDoc').classList.add('has-alert');
+
+  // BILLS
+  const unpaid = bills.filter(b=>billSt(b)!=='paid');
+  const overdue = bills.filter(b=>billSt(b)==='overdue').length;
+  const unpaidAmt = unpaid.reduce((s,b)=>s+billAmt(b),0);
+  g('mcBills').textContent = overdue||unpaid.length;
+  g('mcBillSub').textContent = overdue ? overdue+' overdue' : unpaid.length ? fmt(unpaidAmt)+' unpaid' : 'all clear';
+  g('tileBillSub').textContent = overdue ? overdue+' overdue' : unpaid.length ? unpaid.length+' pending' : 'All clear';
+  if(overdue>0) g('tileBill').classList.add('has-danger');
+  else if(unpaid.length>0) g('tileBill').classList.add('has-alert');
+
+  // SUBS
+  const subAmt = subs.reduce((s,sub)=>s+monthlyEquiv(sub.amt||sub.cost||0, sub.cycle||sub.freq||'Monthly'),0);
+  const subRenew = subs.filter(s=>{const d=getDays(s.renewal);return d!==null&&d>=0&&d<=7;}).length;
+  g('mcSubs').textContent = subs.length;
+  g('mcSubSub').textContent = subs.length ? (subRenew ? subRenew+' renewing soon' : '₹'+Math.round(subAmt)+'/mo') : 'none tracked';
+  g('tileSubSub').textContent = subs.length ? subs.length+' active' : 'Add subs';
+  if(subRenew>0) g('tileSub').classList.add('has-alert');
+
+  // TASKS
+  const pending = tasks.filter(t=>!t.done).length;
+  const taskOverdue = tasks.filter(t=>!t.done&&t.due&&getDays(t.due)<0).length;
+  g('mcTasks').textContent = pending;
+  g('mcTaskSub').textContent = taskOverdue ? taskOverdue+' overdue' : pending ? pending+' pending' : 'all done ✅';
+  g('tileTaskSub').textContent = pending ? pending+' pending' : 'All done ✅';
+  if(taskOverdue>0) g('tileTask').classList.add('has-danger');
+
+  // ALERTS tile
+  const urgentCount = docExpd + overdue + taskOverdue;
+  g('tileAlertSub').textContent = urgentCount ? urgentCount+' urgent' : 'All clear';
+  if(urgentCount>0){ g('tileAlert').classList.add('has-danger'); g('sbAlertBadge').style.display='inline'; }
+
+  // ALERT STRIP
+  if(urgentCount>0){
+    g('alertStrip').style.display='flex';
+    g('alertStripTitle').textContent = urgentCount+' item'+(urgentCount!==1?'s':'')+' need your attention';
+    const parts=[];
+    if(docExpd) parts.push(docExpd+' doc'+(docExpd!==1?'s':'')+' expired');
+    if(overdue) parts.push(overdue+' bill'+(overdue!==1?'s':'')+' overdue');
+    if(taskOverdue) parts.push(taskOverdue+' task'+(taskOverdue!==1?'s':'')+' overdue');
+    g('alertStripSub').textContent = parts.join(' · ');
+  } else {
+    g('alertStrip').style.display='none';
+  }
+
+  // HEALTH SCORE
+  const docScore  = docs.length===0 ? 0 : Math.max(0,100-docExpd*30-docExp*10);
+  const finScore  = bills.length===0 ? 100 : Math.max(0,100-overdue*25);
+  const done      = tasks.filter(t=>t.done).length;
+  const taskScore = tasks.length===0 ? 100 : Math.round((done/tasks.length)*100);
+  const subScore  = Math.max(0,100-subRenew*20);
+  const allEmpty  = docs.length+bills.length+subs.length+tasks.length===0;
+  const health    = allEmpty ? 0 : Math.round((docScore+finScore+taskScore+subScore)/4);
+  const hColor    = health>=75?'#10b981':health>=50?'#f59e0b':'#ef4444';
+  g('healthRing').style.background = allEmpty ? 'conic-gradient(#e2e8f0 360deg,#f1f5f9 0deg)' : `conic-gradient(${hColor} ${health*3.6}deg,#f1f5f9 0deg)`;
+  g('healthScore').textContent = allEmpty ? '—' : health;
+  g('healthScore').style.color = hColor;
+  g('healthTitle').textContent = allEmpty?'No data yet':health>=75?'Excellent 🎉':health>=50?'Needs Attention ⚠️':'Critical 🚨';
+  g('healthDesc').textContent = allEmpty?'Add your data to get your health score':health>=75?'Your life admin is well organised.':health>=50?'Some areas need your attention.':'Multiple items need immediate action.';
+  const setBar=(bid,pid,v)=>{g(bid).style.width=v+'%';g(pid).textContent=v+'%';};
+  setBar('hbDoc','hbDocP',docScore);setBar('hbFin','hbFinP',finScore);setBar('hbTask','hbTaskP',taskScore);setBar('hbSub','hbSubP',subScore);
+}
+
+/* ─── TODAY'S TASKS ─────────────────────────────────── */
+function renderTodayTasks(){
+  const todayStr=new Date().toISOString().split('T')[0];
+  const todayTasks=tasks.filter(t=>!t.done&&(t.due===todayStr||getDays(t.due)<=0||(t.repeat&&t.repeat!=='none')));
+  const el=g('todayTaskPanel');
+  if(!todayTasks.length){
+    el.innerHTML='<div style="text-align:center;padding:20px;color:var(--muted);font-size:0.85rem;">No tasks for today 🎉<br><a href="module5-tasks.html" style="color:var(--primary);font-weight:500;">Add a task →</a></div>';
+    return;
+  }
+  el.innerHTML=todayTasks.slice(0,5).map(t=>{
+    const overdue=t.due&&getDays(t.due)<0;
+    const recurring=t.repeat&&t.repeat!=='none';
+    return `<div class="prow">
+      <div class="prow-ico" style="background:${overdue?'#fee2e2':recurring?'#dbeafe':'#f1f5f9'}">${overdue?'⚠️':recurring?'🔁':'📌'}</div>
+      <div class="prow-body"><div class="prow-name">${t.title}</div><div class="prow-meta">${t.cat||''}${t.due?' · '+fmtD(t.due):''}</div></div>
+      ${overdue?'<span class="chip chip-red">Overdue</span>':recurring?'<span class="chip" style="background:#dbeafe;color:#1d4ed8;">Recurring</span>':''}
+    </div>`;
+  }).join('');
+}
+
+/* ─── UPCOMING BILLS ────────────────────────────────── */
+function renderUpcomingBills(){
+  const sorted=[...bills].filter(b=>billSt(b)!=='paid').sort((a,b)=>new Date(billDue(a))-new Date(billDue(b)));
+  const el=g('upcomingBillPanel');
+  if(!sorted.length){
+    el.innerHTML='<div style="text-align:center;padding:20px;color:var(--muted);font-size:0.85rem;">No pending bills 🎉<br><a href="module3-financial.html" style="color:var(--primary);font-weight:500;">Add a bill →</a></div>';
+    return;
+  }
+  el.innerHTML=sorted.slice(0,5).map(b=>{
+    const st=billSt(b);
+    const color=st==='overdue'?'var(--danger)':st==='due-soon'?'var(--warning)':'var(--muted)';
+    return `<div class="prow">
+      <div class="prow-ico" style="background:#fef3c7;">💳</div>
+      <div class="prow-body"><div class="prow-name">${b.name}</div><div class="prow-meta">Due: ${fmtD(billDue(b))}</div></div>
+      <div class="prow-val" style="color:${color};">${fmt(billAmt(b))}</div>
+    </div>`;
+  }).join('');
+}
+
+/* ─── CHARTS ────────────────────────────────────────── */
+function buildCharts(){
+  g('chartsGrid').style.display='grid';
+  Chart.defaults.font.family='DM Sans';
+  // Expense doughnut
+  const cats={};
+  bills.filter(b=>billSt(b)!=='paid').forEach(b=>{const c=b.cat||'Other';cats[c]=(cats[c]||0)+billAmt(b);});
+  subs.forEach(s=>{cats['Subscriptions']=(cats['Subscriptions']||0)+Math.round(monthlyEquiv(s.amt||0,s.cycle||'Monthly'));});
+  if(Object.keys(cats).length){
+    new Chart(g('expChart'),{type:'doughnut',data:{labels:Object.keys(cats),datasets:[{data:Object.values(cats),backgroundColor:['#1a73e8','#f59e0b','#10b981','#c084fc','#60a5fa','#fb923c','#34d399'],borderColor:'#fff',borderWidth:2,hoverOffset:4}]},options:{responsive:true,maintainAspectRatio:false,cutout:'62%',plugins:{legend:{position:'right',labels:{padding:10,font:{size:11},usePointStyle:true}}}}});
+  }
+  // Task bar chart
+  if(tasks.length){
+    const pend=tasks.filter(t=>!t.done).length;
+    const done=tasks.filter(t=>t.done).length;
+    const over=tasks.filter(t=>!t.done&&t.due&&getDays(t.due)<0).length;
+    new Chart(g('taskChart'),{type:'bar',data:{labels:['Pending','Done','Overdue'],datasets:[{data:[pend,done,over],backgroundColor:['#f59e0b','#10b981','#ef4444'],borderRadius:8,borderSkipped:false}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false}},y:{grid:{color:'#f1f5f9'},ticks:{stepSize:1}}}}});
+  }
+}
+
+/* ─── NOTIFICATIONS ─────────────────────────────────── */
+let notifs=[];
+function buildNotifs(){
+  notifs=[];
+  docs.forEach(d=>{
+    const days=getDays(d.expiry);if(days===null)return;
+    if(days<0)notifs.push({type:'critical',ico:'📄',title:(d.type||'Document')+' expired',sub:Math.abs(days)+'d ago'});
+    else if(days<=7)notifs.push({type:'critical',ico:'📄',title:(d.type||'Document')+' expiring in '+days+'d',sub:'Expires '+fmtD(d.expiry)});
+    else if(days<=30)notifs.push({type:'warning',ico:'📄',title:(d.type||'Document')+' expires in '+days+' days',sub:fmtD(d.expiry)});
+  });
+  bills.filter(b=>billSt(b)!=='paid').forEach(b=>{
+    const st=billSt(b);const d=getDays(billDue(b));
+    if(st==='overdue')notifs.push({type:'critical',ico:'💳',title:b.name+' is overdue',sub:fmt(billAmt(b))+' was due '+fmtD(billDue(b))});
+    else if(st==='due-soon')notifs.push({type:'warning',ico:'💳',title:b.name+' due in '+d+'d',sub:fmt(billAmt(b))+' — '+fmtD(billDue(b))});
+  });
+  subs.forEach(s=>{
+    const days=getDays(s.renewal);
+    if(days!==null&&days>=0&&days<=7)notifs.push({type:'warning',ico:'🔄',title:s.name+' renews in '+days+'d',sub:fmt(s.amt||0)+' — '+fmtD(s.renewal)});
+  });
+  tasks.filter(t=>!t.done&&t.due&&getDays(t.due)<0).forEach(t=>{
+    notifs.push({type:'critical',ico:'✅',title:t.title+' is overdue',sub:'Was due '+fmtD(t.due)});
+  });
+  const urgent=notifs.filter(n=>n.type==='critical').length;
+  g('notifDot').style.display=urgent?'block':'none';
+}
+
+function openNotif(){
+  const el=g('notifContent');
+  if(!notifs.length){
+    el.innerHTML='<div class="empty-panel"><div style="font-size:2.5rem;margin-bottom:10px;">🎉</div><div style="font-weight:600;margin-bottom:6px;">All clear!</div><div style="font-size:0.82rem;color:var(--muted);">No alerts right now.</div></div>';
+  } else {
+    el.innerHTML=notifs.map(n=>`
+      <div class="notif-item ${n.type}">
+        <div class="notif-ico">${n.ico}</div>
+        <div><div class="notif-title">${n.title}</div><div class="notif-sub">${n.sub}</div></div>
+      </div>`).join('');
+  }
+  closeAll();g('notifPanel').classList.add('open');g('overlayBg').classList.add('show');
+}
+function closeNotif(){g('notifPanel').classList.remove('open');g('overlayBg').classList.remove('show');}
+function markAllRead(){notifs=[];g('notifDot').style.display='none';g('notifContent').innerHTML='<div class="empty-panel"><div style="font-size:2rem;margin-bottom:8px;">✅</div><div>All caught up!</div></div>';showToast('Marked as read','success');}
+
+/* ─── SETTINGS ──────────────────────────────────────── */
+function openSettings(){closeAll();g('settingsPanel').classList.add('open');g('overlayBg').classList.add('show');}
+function closeSettings(){g('settingsPanel').classList.remove('open');g('overlayBg').classList.remove('show');}
+
+/* ─── PROFILE ───────────────────────────────────────── */
+function openProfile(){closeAll();g('profilePanel').classList.add('open');g('overlayBg').classList.add('show');}
+function closeProfile(){g('profilePanel').classList.remove('open');g('overlayBg').classList.remove('show');}
+
+function closeAll(){
+  ['notifPanel','settingsPanel','profilePanel'].forEach(id=>g(id).classList.remove('open'));
+  g('overlayBg').classList.remove('show');
+}
+function closePanels(){ closeAll(); }
+
+/* ─── DARK MODE ─────────────────────────────────────── */
+function toggleDark(on){
+  document.body.style.filter=on?'invert(1) hue-rotate(180deg)':'';
+  showToast(on?'Dark mode on 🌙':'Light mode off ☀️','success');
+}
+
+/* ─── EXPORT DATA ───────────────────────────────────── */
+function exportData(){
+  const d={docs,bills,subs,tasks,exported:new Date().toISOString()};
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(d,null,2)],{type:'application/json'}));
+  a.download='life-admin-export.json';a.click();
+  showToast('Data exported!','success');
+}
+
+/* ─── CLEAR ALL ─────────────────────────────────────── */
+function clearAll(){
+  if(!confirm('Clear ALL Life Admin data? This cannot be undone.'))return;
+  ['la_docs','la_bills','la_subs','la_tasks',
+   'la_docs_demo_cleared','la_bills_demo_cleared','la_subs_demo_cleared','la_tasks_demo_cleared'
+  ].forEach(k=>localStorage.removeItem(k));
+  showToast('All data cleared','warn');
+  closeSettings();
+  setTimeout(()=>location.reload(),800);
+}
+
+/* ─── LOGOUT ────────────────────────────────────────── */
+function logout(){
+  if(!confirm('Sign out of Life Admin?'))return;
+  localStorage.removeItem('la_session');
+  showToast('Signed out. Redirecting...','success');
+  setTimeout(()=>window.location.href='index.html',900);
+}
+
+/* ─── TOAST ─────────────────────────────────────────── */
+function showToast(msg,type='success'){
+  const icons={success:'fa-circle-check',error:'fa-circle-xmark',warn:'fa-triangle-exclamation'};
+  const colors={success:'#10b981',error:'#ef4444',warn:'#f59e0b'};
+  const w=g('toastWrap');const t=document.createElement('div');
+  t.className='toast';
+  t.innerHTML=`<i class="fas ${icons[type]}" style="color:${colors[type]};"></i> ${msg}`;
+  w.appendChild(t);
+  setTimeout(()=>{t.style.opacity='0';t.style.transition='opacity .4s';setTimeout(()=>t.remove(),400);},3000);
+}
+
+/* ─── START ─────────────────────────────────────────── */
+init();
+</script>
+</body>
+</html>

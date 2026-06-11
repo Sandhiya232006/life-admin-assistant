@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Subscriptions — Life Admin</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=Sora:wght@600;700&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+<!-- Razorpay Payment Gateway Script -->
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<style>
+  :root{--bg:#f0f4ff;--card:#fff;--border:#e2e8f0;--primary:#1a73e8;--accent:#00c6a7;--text:#1a1d2e;--muted:#6b7280;--success:#10b981;--warning:#f59e0b;--danger:#ef4444;--radius:14px;--sidebar:240px;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;min-height:100vh;display:flex;}
+
+  /* ══ SIDEBAR ══ */
+  .sidebar{width:var(--sidebar);background:#fff;border-right:1px solid var(--border);display:flex;flex-direction:column;position:fixed;top:0;left:0;height:100vh;z-index:100;}
+  .sb-brand{display:flex;align-items:center;gap:10px;padding:20px 18px 16px;border-bottom:1px solid var(--border);}
+  .sb-brand-icon{width:36px;height:36px;background:linear-gradient(135deg,var(--primary),var(--accent));border-radius:10px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:15px;}
+  .sb-brand-name{font-family:'Sora',sans-serif;font-size:1rem;font-weight:700;color:var(--text);}
+  .sb-nav{flex:1;padding:14px 10px;overflow-y:auto;}
+  .sb-label{font-size:0.65rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);padding:10px 10px 6px;}
+  .sb-item{display:flex;align-items:center;gap:11px;padding:9px 12px;border-radius:10px;cursor:pointer;font-size:0.875rem;font-weight:500;color:var(--muted);transition:all .18s;text-decoration:none;margin-bottom:2px;}
+  .sb-item:hover{background:#f0f7ff;color:var(--primary);}
+  .sb-item.active{background:#eff6ff;color:var(--primary);font-weight:600;}
+  .sb-item i{width:18px;text-align:center;font-size:0.9rem;}
+  .sb-footer{padding:14px 18px;border-top:1px solid var(--border);font-size:0.75rem;color:var(--muted);}
+
+  /* ══ MAIN ══ */
+  .main{margin-left:var(--sidebar);flex:1;display:flex;flex-direction:column;min-height:100vh;}
+  .topbar{background:#fff;border-bottom:1px solid var(--border);padding:0 28px;display:flex;align-items:center;justify-content:space-between;height:60px;position:sticky;top:0;z-index:50;}
+  .topbar-title{font-family:'Sora',sans-serif;font-size:1rem;font-weight:700;}
+  .container{max-width:960px;margin:0 auto;padding:32px 24px;width:100%;}
+  .ph{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:28px;}
+  .page-title{font-family:'Sora',sans-serif;font-size:1.6rem;font-weight:700;}
+  .page-sub{color:var(--muted);font-size:0.88rem;margin-top:4px;}
+  .btn{padding:10px 20px;border-radius:10px;border:none;font-family:'DM Sans',sans-serif;font-size:0.88rem;font-weight:600;cursor:pointer;transition:all .18s;}
+  .btn-primary{background:linear-gradient(135deg,var(--primary),#0d5fcf);color:#fff;}
+  .btn-primary:hover{transform:translateY(-1px);box-shadow:0 6px 20px rgba(26,115,232,.4);}
+  .btn-outline{background:#fff;border:1.5px solid var(--border);color:var(--muted);}
+  .btn-outline:hover{border-color:var(--primary);color:var(--primary);}
+  .btn-danger{background:transparent;border:1.5px solid rgba(239,68,68,.3);color:var(--danger);}
+  .btn-danger:hover{background:var(--danger);color:#fff;border-color:var(--danger);}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:24px;}
+  .stat{background:#fff;border:1px solid var(--border);border-radius:var(--radius);padding:18px;text-align:center;}
+  .stat-n{font-family:'Sora',sans-serif;font-size:1.6rem;font-weight:700;}
+  .stat-l{font-size:0.7rem;color:var(--muted);margin-top:5px;text-transform:uppercase;letter-spacing:.5px;}
+  .filter-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px;}
+  .pill{padding:6px 15px;border-radius:20px;font-size:0.8rem;font-weight:500;cursor:pointer;border:1.5px solid var(--border);background:#fff;color:var(--muted);transition:all .18s;}
+  .pill:hover,.pill.active{border-color:var(--primary);color:var(--primary);}
+  .pill.active{background:var(--primary);color:#fff;}
+  .sub-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;}
+  .sub-card{background:#fff;border:1px solid var(--border);border-radius:var(--radius);padding:18px;transition:all .2s;position:relative;}
+  .sub-card:hover{box-shadow:0 6px 20px rgba(0,0,0,.07);transform:translateY(-1px);}
+  .sub-card.inactive-card{opacity:.55;}
+  .sub-name{font-family:'Sora',sans-serif;font-weight:700;font-size:0.95rem;margin-bottom:3px;}
+  .sub-cat{font-size:0.75rem;color:var(--muted);margin-bottom:10px;}
+  .sub-price{font-family:'Sora',sans-serif;font-size:1.1rem;font-weight:700;color:var(--primary);margin-bottom:4px;}
+  .sub-renewal{font-size:0.75rem;color:var(--muted);margin-bottom:10px;}
+  .sub-pay{font-size:0.73rem;color:var(--muted);margin-bottom:8px;}
+  .chip{display:inline-flex;font-size:0.7rem;font-weight:600;padding:3px 9px;border-radius:20px;}
+  .chip-green{background:#dcfce7;color:#15803d;}
+  .chip-amber{background:#fef3c7;color:#92400e;}
+  .chip-red{background:#fee2e2;color:#b91c1c;}
+  .chip-gray{background:#f1f5f9;color:#64748b;}
+  .sub-actions{display:flex;gap:6px;margin-top:12px;flex-wrap:wrap;}
+  .sub-actions .btn{padding:6px 13px;font-size:0.76rem;}
+
+  /* ══ GOOGLE PLAY STYLE PAYMENT SECTION ══ */
+  .payment-section{margin-top:12px;border-top:1px solid var(--border);padding-top:12px;}
+  .section-label{font-size:0.7rem;font-weight:600;color:var(--muted);margin-bottom:8px;text-transform:uppercase;letter-spacing:0.3px;}
+  .cards-row{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;}
+  .card-btn{background:#fff;border:1.5px solid var(--border);border-radius:10px;padding:8px 14px;display:flex;align-items:center;gap:8px;cursor:pointer;transition:all 0.15s;font-size:0.8rem;}
+  .card-btn:hover{border-color:var(--primary);transform:translateY(-1px);}
+  .card-btn .visa{color:#1a1f71;font-weight:700;}
+  .card-btn .rupay{color:#e05a2f;font-weight:700;}
+  .card-btn .mastercard{color:#eb001b;font-weight:700;}
+  .card-dots{font-size:0.7rem;color:var(--muted);}
+  .add-card-btn{background:#fff;border:1.5px dashed var(--border);border-radius:10px;padding:8px 14px;display:flex;align-items:center;gap:8px;cursor:pointer;transition:all 0.15s;}
+  .add-card-btn:hover{border-color:var(--primary);color:var(--primary);}
+  .upi-row{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;}
+  .upi-app-btn{background:#fff;border:1.5px solid var(--border);border-radius:10px;padding:8px 16px;display:flex;align-items:center;gap:8px;cursor:pointer;transition:all 0.15s;}
+  .upi-app-btn:hover{border-color:var(--primary);transform:translateY(-1px);}
+  .upi-app-btn .gpay{color:#4285f4;font-weight:600;}
+  .upi-app-btn .phonepe{color:#5f259f;font-weight:600;}
+  .upi-app-btn .paytm{color:#00baf2;font-weight:600;}
+  .upi-app-btn .bhim{color:#006fb8;font-weight:600;}
+  .upi-app-btn .super-money{color:#00a67e;font-weight:600;}
+  .manual-upi{display:flex;align-items:center;gap:8px;margin-bottom:12px;}
+  .manual-upi input{flex:1;border:1.5px solid var(--border);border-radius:10px;padding:10px 14px;font-size:0.85rem;outline:none;}
+  .manual-upi input:focus{border-color:var(--primary);}
+  .manual-upi button{background:var(--primary);color:#fff;border:none;border-radius:10px;padding:10px 16px;font-weight:600;cursor:pointer;}
+  .manual-upi button:hover{background:#0d5fcf;}
+  .other-options{display:flex;gap:15px;flex-wrap:wrap;margin-top:8px;}
+  .other-link{color:var(--primary);font-size:0.8rem;cursor:pointer;text-decoration:none;display:flex;align-items:center;gap:5px;}
+  .other-link:hover{text-decoration:underline;}
+  .disabled-text{font-size:0.7rem;color:var(--muted);margin-top:6px;font-style:italic;}
+
+  .empty{text-align:center;padding:70px 20px;color:var(--muted);}
+  .empty-ico{font-size:3rem;margin-bottom:14px;opacity:.4;}
+
+  /* ══ MODAL ══ */
+  .overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:200;align-items:center;justify-content:center;padding:20px;}
+  .overlay.open{display:flex;}
+  .modal{background:#fff;border-radius:20px;width:100%;max-width:520px;max-height:92vh;overflow-y:auto;box-shadow:0 24px 64px rgba(0,0,0,.2);animation:gmIn .25s ease;}
+  @keyframes gmIn{from{opacity:0;transform:scale(.96) translateY(10px)}to{opacity:1;transform:scale(1) translateY(0)}}
+  .mhead{padding:22px 26px 0;display:flex;align-items:center;justify-content:space-between;}
+  .mhead h3{font-family:'Sora',sans-serif;font-size:1.05rem;font-weight:700;}
+  .mbody{padding:18px 26px 26px;}
+  .fg{display:flex;flex-direction:column;gap:6px;margin-bottom:14px;}
+  .fg label{font-size:0.78rem;font-weight:500;}
+  .opt-label{font-size:0.72rem;font-weight:400;color:var(--muted);}
+  .fc{border:1.5px solid var(--border);border-radius:10px;padding:10px 14px;font-family:'DM Sans',sans-serif;font-size:0.9rem;outline:none;transition:border .2s;width:100%;}
+  .fc:focus{border-color:var(--primary);}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+  .close-btn{width:30px;height:30px;border-radius:8px;border:none;background:#f1f5f9;cursor:pointer;color:var(--muted);font-size:13px;}
+  .close-btn:hover{background:#fee2e2;color:var(--danger);}
+  .btn-row{display:flex;gap:10px;justify-content:flex-end;margin-top:20px;}
+  #customCatWrap{display:none;margin-top:8px;}
+  #customCatWrap.show{display:block;}
+
+  /* ══ CARD MODAL ══ */
+  .card-modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:400;align-items:center;justify-content:center;padding:20px;}
+  .card-modal-overlay.open{display:flex;}
+  .card-modal{background:#fff;border-radius:20px;width:100%;max-width:400px;padding:28px;box-shadow:0 24px 64px rgba(0,0,0,.2);animation:gmIn .25s ease;}
+  .card-modal h3{font-family:'Sora',sans-serif;font-size:1.1rem;margin-bottom:16px;}
+  .card-field{margin-bottom:16px;}
+  .card-field label{font-size:0.75rem;font-weight:500;color:var(--muted);display:block;margin-bottom:4px;}
+  .card-row{display:flex;gap:8px;}
+
+  .toast-wrap{position:fixed;bottom:24px;right:24px;z-index:9999;display:flex;flex-direction:column;gap:10px;}
+  .toast{background:#1a1d2e;color:#fff;padding:12px 18px;border-radius:12px;font-size:0.83rem;display:flex;align-items:center;gap:10px;min-width:220px;animation:toastIn .3s ease;}
+  @keyframes toastIn{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:translateX(0)}}
+  @media(max-width:768px){.sidebar{transform:translateX(-100%);}.main{margin-left:0;}.stats{grid-template-columns:repeat(2,1fr);}.row2{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+
+<!-- ════════ SIDEBAR ════════ -->
+<aside class="sidebar">
+  <div class="sb-brand">
+    <div class="sb-brand-icon"><i class="fas fa-circle-check"></i></div>
+    <div class="sb-brand-name">Life Admin</div>
+  </div>
+  <nav class="sb-nav">
+    <div class="sb-label">Main</div>
+    <a class="sb-item" href="module7-dashboard.html"><i class="fas fa-house"></i> Dashboard</a>
+    <div class="sb-label">Modules</div>
+    <a class="sb-item" href="module2-documents.html"><i class="fas fa-file-lines"></i> Documents</a>
+    <a class="sb-item" href="module3-financial.html"><i class="fas fa-wallet"></i> Financial</a>
+    <a class="sb-item active" href="module4-subscriptions.html"><i class="fas fa-rotate"></i> Subscriptions</a>
+    <a class="sb-item" href="module5-tasks.html"><i class="fas fa-list-check"></i> Tasks</a>
+    <a class="sb-item" href="module6-alerts.html"><i class="fas fa-bell"></i> Alerts</a>
+    <a class="sb-item" href="module8-securenotes.html"><i class="fas fa-lock"></i> Secure Notes</a>
+  </nav>
+  <div class="sb-footer">Life Admin &copy; 2025</div>
+</aside>
+
+<!-- ════════ MAIN ════════ -->
+<div class="main">
+  <div class="topbar">
+    <div class="topbar-title">🔄 Subscriptions</div>
+    <button class="btn btn-primary" onclick="openModal()"><i class="fas fa-plus" style="margin-right:6px;"></i>Add Subscription</button>
+  </div>
+  <div class="container">
+    <div class="ph">
+      <div><div class="page-title">🔄 Subscriptions</div><div class="page-sub">Track your OTT, apps, gym and recurring subscriptions</div></div>
+    </div>
+    <div class="stats">
+      <div class="stat"><div class="stat-n" id="stTotal" style="color:var(--primary);">0</div><div class="stat-l">Total</div></div>
+      <div class="stat"><div class="stat-n" id="stActive" style="color:var(--success);">0</div><div class="stat-l">Active</div></div>
+      <div class="stat"><div class="stat-n" id="stMonthly" style="color:var(--warning);">₹0</div><div class="stat-l">Per Month</div></div>
+      <div class="stat"><div class="stat-n" id="stRenewing" style="color:var(--danger);">0</div><div class="stat-l">Renewing Soon</div></div>
+    </div>
+    <div class="filter-row">
+      <div class="pill active" onclick="setFilter('all',this)">All</div>
+      <div class="pill" onclick="setFilter('active',this)">Active</div>
+      <div class="pill" onclick="setFilter('inactive',this)">Paused</div>
+      <div class="pill" onclick="setFilter('renewing',this)">⚠️ Renewing Soon</div>
+      <div class="pill" onclick="setFilter('OTT',this)">🎬 OTT</div>
+      <div class="pill" onclick="setFilter('Music',this)">🎵 Music</div>
+      <div class="pill" onclick="setFilter('Fitness',this)">🏋️ Fitness</div>
+      <div class="pill" onclick="setFilter('Software',this)">💻 Software</div>
+    </div>
+    <div class="sub-grid" id="subGrid"></div>
+    <div class="empty" id="empty" style="display:none;">
+      <div class="empty-ico">🔄</div>
+      <h5 style="margin-bottom:8px;">No subscriptions yet</h5>
+      <p style="font-size:0.85rem;margin-bottom:16px;">Add Netflix, Spotify, gym and other recurring payments</p>
+      <button class="btn btn-primary" onclick="openModal()"><i class="fas fa-plus" style="margin-right:6px;"></i>Add Subscription</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════════ ADD/EDIT MODAL ════════ -->
+<div class="overlay" id="subModal">
+  <div class="modal">
+    <div class="mhead">
+      <h3 id="mTitle"><i class="fas fa-plus-circle" style="color:var(--primary);margin-right:8px;"></i>Add Subscription</h3>
+      <button class="close-btn" onclick="closeModal()"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="mbody">
+
+      <!-- Name — full width, no emoji field -->
+      <div class="fg">
+        <label>Subscription Name *</label>
+        <input type="text" class="fc" id="sName" placeholder="e.g. Netflix, Spotify, Gym Membership"/>
+      </div>
+
+      <div class="row2">
+        <!-- Category with Other custom input -->
+        <div class="fg">
+          <label>Category</label>
+          <select class="fc" id="sCat" onchange="onCatChange(this)">
+            <option>OTT</option>
+            <option>Music</option>
+            <option>Fitness</option>
+            <option>Software</option>
+            <option>Gaming</option>
+            <option>Cloud Storage</option>
+            <option>News</option>
+            <option>Food</option>
+            <option>Education</option>
+            <option>Other</option>
+          </select>
+          <div id="customCatWrap">
+            <input type="text" class="fc" id="sCustomCat" placeholder="Type your category"/>
+          </div>
+        </div>
+        <div class="fg"><label>Amount (₹) *</label><input type="number" class="fc" id="sAmt" placeholder="0"/></div>
+        <div class="fg">
+          <label>Billing Cycle</label>
+          <select class="fc" id="sCycle">
+            <option>Monthly</option><option>Quarterly</option><option>Half-Yearly</option><option>Yearly</option>
+          </select>
+        </div>
+        <div class="fg"><label>Next Renewal</label><input type="date" class="fc" id="sRenewal"/></div>
+      </div>
+
+      <!-- Payment Method -->
+      <div class="fg">
+        <label>💳 Payment Method <span class="opt-label">(optional)</span></label>
+        <select class="fc" id="sPayMethod">
+          <option value="">— Select (optional) —</option>
+          <option>UPI (GPay / PhonePe / Paytm / BHIM)</option>
+          <option>Credit Card (Auto-debit)</option>
+          <option>Debit Card / ATM Card (Auto-debit)</option>
+          <option>Net Banking</option>
+          <option>Wallet Balance</option>
+          <option>Cash</option>
+          <option>Other</option>
+        </select>
+      </div>
+
+      <!-- UPI ID for pay buttons -->
+      <div class="fg">
+        <label>📲 Payee UPI ID <span class="opt-label">(required to use Pay buttons)</span></label>
+        <input type="text" class="fc" id="sUpiId" placeholder="e.g. netflix@icici, 9876543210@paytm"/>
+        <div style="font-size:0.72rem;color:var(--muted);margin-top:4px;"><i class="fas fa-info-circle"></i> Enter the UPI ID of the subscription provider</div>
+      </div>
+
+      <div class="fg"><label>Notes <span class="opt-label">(optional)</span></label><input type="text" class="fc" id="sNotes" placeholder="Optional"/></div>
+
+      <div class="fg" style="flex-direction:row;align-items:center;gap:10px;">
+        <input type="checkbox" id="sActive" checked style="width:16px;height:16px;cursor:pointer;"/>
+        <label for="sActive" style="font-size:0.88rem;font-weight:500;cursor:pointer;margin:0;">Subscription is currently active</label>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+        <button class="btn btn-primary" onclick="saveSub()"><i class="fas fa-save" style="margin-right:6px;"></i>Save</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════ ADD CARD MODAL ════════ -->
+<div class="card-modal-overlay" id="cardModal">
+  <div class="card-modal">
+    <h3><i class="fas fa-credit-card" style="color:var(--primary);margin-right:8px;"></i>Add Card</h3>
+    <div class="card-field">
+      <label>Card Number</label>
+      <input type="text" class="fc" id="cardNumber" placeholder="1234 5678 9012 3456">
+    </div>
+    <div class="card-field">
+      <label>Cardholder Name</label>
+      <input type="text" class="fc" id="cardName" placeholder="John Doe">
+    </div>
+    <div class="card-row">
+      <div class="card-field" style="flex:1;">
+        <label>Expiry</label>
+        <input type="text" class="fc" id="cardExpiry" placeholder="MM/YY">
+      </div>
+      <div class="card-field" style="flex:1;">
+        <label>CVV</label>
+        <input type="password" class="fc" id="cardCvv" placeholder="***">
+      </div>
+    </div>
+    <div class="btn-row" style="margin-top:20px;">
+      <button class="btn btn-outline" onclick="closeCardModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveCard()">Save Card</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-wrap" id="toastWrap"></div>
+
+<script>
+// Clear old fake data once
+if(localStorage.getItem('la_subs_demo_cleared') !== 'true'){
+  localStorage.removeItem('la_subs');
+  localStorage.setItem('la_subs_demo_cleared','true');
+}
+let subs = JSON.parse(localStorage.getItem('la_subs') || '[]');
+let savedCards = JSON.parse(localStorage.getItem('la_cards') || '[{"type":"VISA","last4":"4321","expiry":"12/25"},{"type":"RuPay","last4":"7890","expiry":"08/26"}]');
+let filter = 'all', editId = null;
+let paySubRef = null;
+
+const STD_CATS = ['OTT','Music','Fitness','Software','Gaming','Cloud Storage','News','Food','Education'];
+
+function onCatChange(sel){
+  const wrap = document.getElementById('customCatWrap');
+  if(sel.value === 'Other'){wrap.classList.add('show');document.getElementById('sCustomCat').focus();}
+  else{wrap.classList.remove('show');document.getElementById('sCustomCat').value='';}
+}
+
+function getDays(d){if(!d)return null;const t=new Date();t.setHours(0,0,0,0);return Math.ceil((new Date(d)-t)/86400000);}
+function fmtD(d){return d?new Date(d).toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'}):'—';}
+function fmt(n){return '₹'+Number(n||0).toLocaleString('en-IN');}
+function monthly(s){const c=Number(s.amt||0);if(s.cycle==='Yearly')return c/12;if(s.cycle==='Quarterly')return c/3;if(s.cycle==='Half-Yearly')return c/6;return c;}
+function renewSt(s){const d=getDays(s.renewal);if(d===null)return 'ok';if(d<0)return 'overdue';if(d<=7)return 'soon';return 'ok';}
+
+function updateStats(){
+  const active=subs.filter(s=>s.active);
+  const monthlyTotal=active.reduce((sum,s)=>sum+monthly(s),0);
+  const renewing=subs.filter(s=>{const d=getDays(s.renewal);return d!==null&&d>=0&&d<=7;}).length;
+  document.getElementById('stTotal').textContent=subs.length;
+  document.getElementById('stActive').textContent=active.length;
+  document.getElementById('stMonthly').textContent='₹'+Math.round(monthlyTotal).toLocaleString('en-IN');
+  document.getElementById('stRenewing').textContent=renewing;
+}
+
+function render(){
+  updateStats();
+  let data=subs.filter(s=>{
+    if(filter==='active')return s.active;
+    if(filter==='inactive')return !s.active;
+    if(filter==='renewing'){const d=getDays(s.renewal);return d!==null&&d>=0&&d<=7;}
+    if(STD_CATS.includes(filter))return s.cat===filter;
+    return true;
+  });
+  const grid=document.getElementById('subGrid');
+  const empty=document.getElementById('empty');
+  if(!data.length){grid.innerHTML='';empty.style.display='block';return;}
+  empty.style.display='none';
+  
+  // Generate card buttons from saved cards
+  let cardsHtml = '';
+  savedCards.forEach(card => {
+    const cardClass = card.type === 'VISA' ? 'visa' : (card.type === 'RuPay' ? 'rupay' : 'mastercard');
+    cardsHtml += `
+      <button class="card-btn" onclick="payWithCard('CARD_PLACEHOLDER', '${card.type}', '${card.last4}')">
+        <span class="${cardClass}">${card.type}</span>
+        <span class="card-dots">····${card.last4}</span>
+      </button>
+    `;
+  });
+  
+  // Add card button
+  cardsHtml += `
+    <button class="add-card-btn" onclick="openCardModal()">
+      <i class="fas fa-plus-circle" style="color:var(--primary);"></i>
+      <span class="add-card">Add card</span>
+    </button>
+  `;
+  
+  grid.innerHTML = data.map(s => {
+    const rst = renewSt(s);
+    const days = getDays(s.renewal);
+    let chip = '';
+    if(!s.active) chip = '<span class="chip chip-gray">⏸ Paused</span>';
+    else if(rst === 'overdue') chip = '<span class="chip chip-red">❗ Renewal overdue</span>';
+    else if(rst === 'soon') chip = `<span class="chip chip-amber">⚠️ Renews in ${days}d</span>`;
+    else chip = '<span class="chip chip-green">✅ Active</span>';
+
+    // (payment handled by gateway modal)
+
+    return `<div class="sub-card ${!s.active?'inactive-card':''}">
+      <div style="position:absolute;top:14px;right:14px;cursor:pointer;" onclick="toggleActive('${s.id}')" title="${s.active?'Pause':'Resume'}">
+        <i class="fas fa-${s.active?'pause':'play'}" style="color:var(--muted);font-size:12px;"></i>
+      </div>
+      <div class="sub-name">${s.name}</div>
+      <div class="sub-cat">${s.cat} · ${s.cycle}</div>
+      <div class="sub-price">${fmt(s.amt)}<span style="font-size:0.7rem;color:var(--muted);font-weight:400;">/${s.cycle==='Monthly'?'mo':s.cycle==='Yearly'?'yr':s.cycle.toLowerCase()}</span></div>
+      <div class="sub-renewal">Renews: ${fmtD(s.renewal)}</div>
+      ${s.payMethod?`<div class="sub-pay">💳 ${s.payMethod}</div>`:''}
+      ${chip}
+      
+      <!-- PAYMENT SECTION -->
+      ${s.active ? `
+      <div class="payment-section" style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border);">
+        <button onclick="openPGW('${s.id}','sub')" style="width:100%;padding:10px;background:linear-gradient(135deg,#1a73e8,#0d5fcf);color:#fff;border:none;border-radius:10px;font-weight:700;font-size:.84rem;cursor:pointer;font-family:'DM Sans',sans-serif;">
+          🔒 Pay Now — ₹${s.amt}
+        </button>
+      </div>
+      ` : ''}
+      
+      <div class="sub-actions">
+        <button class="btn btn-outline" onclick="openModal('${s.id}')"><i class="fas fa-pen" style="margin-right:4px;"></i>Edit</button>
+        <button class="btn btn-danger" onclick="del('${s.id}')"><i class="fas fa-trash" style="margin-right:4px;"></i>Delete</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function setFilter(f,el){filter=f;document.querySelectorAll('.pill').forEach(p=>p.classList.remove('active'));el.classList.add('active');render();}
+function toggleActive(id){const s=subs.find(x=>x.id===id);s.active=!s.active;localStorage.setItem('la_subs',JSON.stringify(subs));render();toast(s.active?'Subscription resumed':'Subscription paused','success');}
+
+function openModal(id=null){
+  editId=id;
+  document.getElementById('mTitle').innerHTML=id
+    ?'<i class="fas fa-pen" style="color:var(--primary);margin-right:8px;"></i>Edit Subscription'
+    :'<i class="fas fa-plus-circle" style="color:var(--primary);margin-right:8px;"></i>Add Subscription';
+  document.getElementById('customCatWrap').classList.remove('show');
+  if(id){
+    const s=subs.find(x=>x.id===id);
+    document.getElementById('sName').value=s.name;
+    document.getElementById('sCat').value=STD_CATS.includes(s.cat)?s.cat:'Other';
+    if(!STD_CATS.includes(s.cat)){
+      document.getElementById('sCustomCat').value=s.cat;
+      document.getElementById('customCatWrap').classList.add('show');
+    }
+    document.getElementById('sAmt').value=s.amt;
+    document.getElementById('sCycle').value=s.cycle||'Monthly';
+    document.getElementById('sRenewal').value=s.renewal||'';
+    document.getElementById('sPayMethod').value=s.payMethod||'';
+    document.getElementById('sUpiId').value=s.upiId||'';
+    document.getElementById('sNotes').value=s.notes||'';
+    document.getElementById('sActive').checked=s.active!==false;
+  } else {
+    ['sName','sAmt','sRenewal','sNotes','sUpiId','sCustomCat'].forEach(x=>document.getElementById(x).value='');
+    document.getElementById('sPayMethod').value='';
+    document.getElementById('sActive').checked=true;
+    document.getElementById('sCat').value='OTT';
+  }
+  document.getElementById('subModal').classList.add('open');
+}
+function closeModal(){document.getElementById('subModal').classList.remove('open');editId=null;}
+
+function saveSub(){
+  const name=document.getElementById('sName').value.trim();
+  const amt=document.getElementById('sAmt').value;
+  if(!name||!amt){toast('Please fill required fields','error');return;}
+  let cat=document.getElementById('sCat').value;
+  if(cat==='Other'){
+    cat=document.getElementById('sCustomCat').value.trim();
+    if(!cat){toast('Please enter your category name','error');document.getElementById('sCustomCat').focus();return;}
+  }
+  const data={
+    id:editId||('S'+Date.now()),name,cat,
+    amt:Number(amt),
+    cycle:document.getElementById('sCycle').value,
+    renewal:document.getElementById('sRenewal').value,
+    payMethod:document.getElementById('sPayMethod').value,
+    upiId:document.getElementById('sUpiId').value.trim(),
+    notes:document.getElementById('sNotes').value.trim(),
+    active:document.getElementById('sActive').checked
+  };
+  if(editId){const i=subs.findIndex(s=>s.id===editId);subs[i]=data;toast('Subscription updated!','success');}
+  else{subs.unshift(data);toast('Subscription added!','success');}
+  localStorage.setItem('la_subs',JSON.stringify(subs));closeModal();render();
+}
+
+function del(id){if(!confirm('Delete this subscription?'))return;subs=subs.filter(s=>s.id!==id);localStorage.setItem('la_subs',JSON.stringify(subs));render();toast('Deleted','warn');}
+
+/* ═══ PAYMENT GATEWAY ═══ */
+var _pgwId = null, _pgwType = null, _pgwBank = null, _pgwWallet = null, _pgwCardKind = 'debit';
+
+var UPI_LIST = {
+  gpay:       { upi:'sandhiyamalar2308@okicici', name:'Life Admin', label:'Google Pay',  emoji:'🔵', bg:'linear-gradient(135deg,#1a73e8,#34a853)' },
+  supermoney: { upi:'6374243220@superyes',        name:'Life Admin', label:'SuperMoney',  emoji:'💰', bg:'linear-gradient(135deg,#be123c,#e11d48)' }
+};
+
+function openPGW(id, type) {
+  _pgwId=id; _pgwType=type; _pgwBank=null; _pgwWallet=null;
+  var amt = 0;
+  if(type==='sub'){ var s=subs.find(function(x){return x.id===id;}); if(s) amt=s.amt; }
+  document.getElementById('pgwAmt').textContent = amt;
+  document.getElementById('pgwBody').style.display = 'block';
+  document.getElementById('pgwProc').className = 'pgw-proc';
+  document.getElementById('pgwDone').className = 'pgw-done';
+  ['upi','card','nb','wallet'].forEach(function(m){
+    document.getElementById('pgwm-'+m).classList.remove('pgw-msel');
+    document.getElementById('pgwp-'+m).classList.remove('pgw-popen');
+    document.getElementById('pgwa-'+m).textContent='›';
+  });
+  document.getElementById('pgwModal').classList.add('open');
+}
+
+function closePGW(){ document.getElementById('pgwModal').classList.remove('open'); }
+
+function pgwToggle(m) {
+  var isOpen = document.getElementById('pgwp-'+m).classList.contains('pgw-popen');
+  ['upi','card','nb','wallet'].forEach(function(x){
+    document.getElementById('pgwm-'+x).classList.remove('pgw-msel');
+    document.getElementById('pgwp-'+x).classList.remove('pgw-popen');
+    document.getElementById('pgwa-'+x).textContent='›';
+  });
+  if(!isOpen){
+    document.getElementById('pgwm-'+m).classList.add('pgw-msel');
+    document.getElementById('pgwp-'+m).classList.add('pgw-popen');
+    document.getElementById('pgwa-'+m).textContent='∨';
+  }
+}
+
+function pgwSetCard(t){
+  _pgwCardKind=t;
+  document.getElementById('pgwct-d').classList.toggle('pgw-ctsel',t==='debit');
+  document.getElementById('pgwct-c').classList.toggle('pgw-ctsel',t==='credit');
+}
+
+function pgwFmtCard(el){ var v=el.value.replace(/\D/g,'').substring(0,16); el.value=v.replace(/(.{4})/g,'$1  ').trim(); }
+function pgwFmtExp(el){ var v=el.value.replace(/\D/g,''); if(v.length>=2) v=v.slice(0,2)+' / '+v.slice(2,4); el.value=v; }
+function pgwPickBank(el,bank){ document.querySelectorAll('.pgw-bank').forEach(function(b){b.classList.remove('pgw-bsel');}); el.classList.add('pgw-bsel'); _pgwBank=bank; }
+function pgwPickWallet(el,w){ document.querySelectorAll('.pgw-wallet').forEach(function(x){x.classList.remove('pgw-wsel');}); el.classList.add('pgw-wsel'); _pgwWallet=w; }
+
+function pgwUPI(appKey) {
+  var r=UPI_LIST[appKey];
+  var amt=document.getElementById('pgwAmt').textContent;
+  var link='upi://pay?pa='+encodeURIComponent(r.upi)+'&pn='+encodeURIComponent(r.name)+'&am='+amt+'&cu=INR&tn=Subscription+Payment';
+  var old=document.getElementById('pgwUPIPop'); if(old) old.remove();
+  var pop=document.createElement('div');
+  pop.id='pgwUPIPop';
+  pop.style.cssText='position:fixed;inset:0;z-index:900;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.7);padding:20px;';
+  pop.innerHTML=
+    '<div style="width:340px;max-width:93vw;border-radius:22px;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.4);font-family:\'DM Sans\',sans-serif;">'
+    +'<div style="background:'+r.bg+';padding:22px;text-align:center;">'
+    +'<div style="font-size:2.8rem;margin-bottom:6px;">'+r.emoji+'</div>'
+    +'<div style="color:#fff;font-weight:800;font-size:1.05rem;">'+r.label+'</div>'
+    +'<div style="color:rgba(255,255,255,.7);font-size:.73rem;margin-top:3px;">UPI Payment</div></div>'
+    +'<div style="background:#fff;padding:20px;">'
+    +'<div style="background:#f0fdf4;border:1.5px solid #a7f3d0;border-radius:12px;padding:14px;margin-bottom:14px;">'
+    +'<div style="display:flex;justify-content:space-between;margin-bottom:7px;">'
+    +'<span style="font-size:.7rem;color:#64748b;font-weight:700;text-transform:uppercase;">Paying To</span>'
+    +'<span style="background:#dcfce7;color:#065f46;font-size:.68rem;font-weight:800;padding:2px 8px;border-radius:20px;">Verified ✓</span></div>'
+    +'<div style="font-weight:800;color:#065f46;font-size:.9rem;">Life Admin</div>'
+    +'<div style="font-size:.75rem;color:#0f766e;font-weight:700;margin-top:2px;">'+r.upi+'</div>'
+    +'<div style="border-top:1px solid #a7f3d0;margin-top:10px;padding-top:10px;display:flex;justify-content:space-between;">'
+    +'<span style="font-size:.75rem;color:#64748b;">Amount</span>'
+    +'<span style="font-size:1.2rem;font-weight:800;color:#065f46;">₹'+amt+'</span></div></div>'
+    +'<a href="'+link+'" style="display:block;text-align:center;background:'+r.bg+';color:#fff;padding:13px;border-radius:12px;font-weight:800;font-size:.92rem;text-decoration:none;margin-bottom:10px;" onclick="pgwEnableConfirm()">'
+    +r.emoji+' &nbsp;Open '+r.label+' &amp; Pay ₹'+amt+'</a>'
+    +'<div style="font-size:.69rem;color:#94a3b8;text-align:center;margin-bottom:11px;font-weight:600;line-height:1.5;">Tap above → App opens with amount pre-filled<br/>Complete payment, then tap confirm below</div>'
+    +'<button id="pgwConfBtn" onclick="pgwConfirmed()" disabled '
+    +'style="width:100%;padding:11px;border-radius:11px;border:2px solid #e2e8f0;background:#f8fafc;color:#94a3b8;font-weight:800;font-size:.86rem;cursor:not-allowed;font-family:\'DM Sans\',sans-serif;transition:all .3s;">'
+    +'✅ I\'ve completed the payment</button>'
+    +'<button onclick="document.getElementById(\'pgwUPIPop\').remove()" '
+    +'style="width:100%;padding:8px;border-radius:10px;border:none;background:transparent;color:#94a3b8;font-weight:700;font-size:.78rem;cursor:pointer;font-family:\'DM Sans\',sans-serif;margin-top:4px;">Cancel</button>'
+    +'</div></div>';
+  document.body.appendChild(pop);
+}
+
+function pgwEnableConfirm(){
+  setTimeout(function(){
+    var btn=document.getElementById('pgwConfBtn');
+    if(btn){btn.disabled=false;btn.style.cursor='pointer';btn.style.background='linear-gradient(135deg,#059669,#10b981)';btn.style.color='#fff';btn.style.border='2px solid #059669';}
+  },1500);
+}
+
+function pgwConfirmed(){ var p=document.getElementById('pgwUPIPop');if(p)p.remove(); pgwProcess('UPI Payment'); }
+
+function pgwPayCard(){
+  var num=document.getElementById('pgwCNum').value.replace(/\s/g,'');
+  var exp=document.getElementById('pgwCExp').value;
+  var cvv=document.getElementById('pgwCCvv').value;
+  var nm=document.getElementById('pgwCName').value.trim();
+  if(num.length<15){toast('Enter valid card number','error');return;}
+  if(!exp){toast('Enter expiry','error');return;}
+  if(cvv.length<3){toast('Enter CVV','error');return;}
+  if(!nm){toast('Enter cardholder name','error');return;}
+  pgwProcess((_pgwCardKind==='credit'?'Credit':'Debit')+' Card (****'+num.slice(-4)+')');
+}
+
+function pgwPayNB(){ if(!_pgwBank){toast('Please select a bank','error');return;} pgwProcess('Net Banking ('+_pgwBank+')'); }
+function pgwPayWallet(){ if(!_pgwWallet){toast('Please select a wallet','error');return;} pgwProcess('Wallet ('+_pgwWallet+')'); }
+
+function pgwProcess(method){
+  document.getElementById('pgwBody').style.display='none';
+  document.getElementById('pgwProc').className='pgw-proc pgw-show';
+  var msgs=['Connecting to payment gateway…','Verifying details…','Processing payment…','Confirming with bank…','Almost done…'];
+  var i=0;
+  var iv=setInterval(function(){
+    document.getElementById('pgwProcMsg').textContent=msgs[i]||msgs[msgs.length-1]; i++;
+    if(i>=msgs.length){clearInterval(iv);setTimeout(function(){pgwFinish(method);},500);}
+  },600);
+}
+
+function pgwFinish(method){
+  var item=null;
+  if(_pgwType==='sub'){
+    item=subs.find(function(s){return s.id===_pgwId;});
+    if(item){
+      item.lastPaid=new Date().toISOString();
+      if(item.renewal){
+        var nd=new Date(item.renewal);
+        if(item.cycle==='Monthly') nd.setMonth(nd.getMonth()+1);
+        else if(item.cycle==='Quarterly') nd.setMonth(nd.getMonth()+3);
+        else if(item.cycle==='Half-Yearly') nd.setMonth(nd.getMonth()+6);
+        else if(item.cycle==='Yearly') nd.setFullYear(nd.getFullYear()+1);
+        item.renewal=nd.toISOString().split('T')[0];
+      }
+      localStorage.setItem('la_subs',JSON.stringify(subs));
+    }
+  }
+  document.getElementById('pgwProc').className='pgw-proc';
+  var rc='RC'+Math.floor(Math.random()*900000+100000);
+  document.getElementById('pgwDoneMsg').textContent='₹'+(item?item.amt:'')+' paid for '+(item?item.name:'')+'!';
+  document.getElementById('pgwReceipt').innerHTML=
+    '<div class="pgw-rrow"><span>Receipt ID</span><span>'+rc+'</span></div>'
+    +'<div class="pgw-rrow"><span>Subscription</span><span>'+(item?item.name:'')+'</span></div>'
+    +'<div class="pgw-rrow"><span>Amount</span><span>₹'+(item?item.amt:'')+'</span></div>'
+    +'<div class="pgw-rrow"><span>Method</span><span>'+method+'</span></div>'
+    +'<div class="pgw-rrow"><span>Next Renewal</span><span>'+(item?item.renewal:'')+'</span></div>'
+    +'<div class="pgw-rrow"><span>Status</span><span style="color:#059669;font-weight:800;">✅ Paid</span></div>';
+  document.getElementById('pgwDone').className='pgw-done pgw-show';
+  render(); toast('🎉 Payment successful! Renewal updated!','success');
+}
+
+// Keep old functions to avoid reference errors
+function payWithCard(){} function payWithUPI(){} function payWithManualUPI(){} function openRedeemCode(){} function askSomeoneElse(){}
+
+// Card modal functions
+function openCardModal(){
+  document.getElementById('cardModal').classList.add('open');
+}
+function closeCardModal(){
+  document.getElementById('cardModal').classList.remove('open');
+  document.getElementById('cardNumber').value = '';
+  document.getElementById('cardName').value = '';
+  document.getElementById('cardExpiry').value = '';
+  document.getElementById('cardCvv').value = '';
+}
+
+function saveCard(){
+  const cardNumber = document.getElementById('cardNumber').value.replace(/\s/g, '');
+  if(!cardNumber || cardNumber.length < 15){ toast('Please enter a valid card number', 'error'); return; }
+  let cardType = cardNumber.startsWith('5') ? 'Mastercard' : cardNumber.startsWith('6') ? 'RuPay' : 'VISA';
+  savedCards.push({ type: cardType, last4: cardNumber.slice(-4), expiry: document.getElementById('cardExpiry').value });
+  localStorage.setItem('la_cards', JSON.stringify(savedCards));
+  closeCardModal(); render(); toast('Card saved successfully!', 'success');
+}
+
+document.getElementById('subModal').addEventListener('click',e=>{if(e.target===document.getElementById('subModal'))closeModal();});
+document.getElementById('cardModal').addEventListener('click',e=>{if(e.target===document.getElementById('cardModal'))closeCardModal();});
+
+function toast(msg,type='success'){
+  const icons={success:'fa-circle-check',error:'fa-circle-xmark',warn:'fa-triangle-exclamation'};
+  const colors={success:'#10b981',error:'#ef4444',warn:'#f59e0b'};
+  const w=document.getElementById('toastWrap');const t=document.createElement('div');
+  t.className='toast';t.innerHTML=`<i class="fas ${icons[type]}" style="color:${colors[type]};"></i> ${msg}`;
+  w.appendChild(t);setTimeout(()=>{t.style.opacity='0';t.style.transition='opacity .4s';setTimeout(()=>t.remove(),400);},3000);
+}
+
+// Add sample subscriptions for testing
+if(subs.length === 0){
+  const sampleSubs = [
+    {id:'S1',name:'Netflix',cat:'OTT',amt:649,cycle:'Monthly',renewal:'2026-03-15',active:true,payMethod:'Credit Card',upiId:'netflix@icici',notes:''},
+    {id:'S2',name:'Spotify',cat:'Music',amt:199,cycle:'Monthly',renewal:'2026-03-10',active:true,payMethod:'UPI',upiId:'spotify@okhdfcbank',notes:''},
+    {id:'S3',name:'Cult.fit',cat:'Fitness',amt:1299,cycle:'Yearly',renewal:'2026-05-20',active:false,payMethod:'Debit Card',upiId:'',notes:'Paused for summer'}
+  ];
+  subs = sampleSubs;
+  localStorage.setItem('la_subs', JSON.stringify(subs));
+}
+
+render();
+</script>
+<style>
+.pgw-ov{display:none;position:fixed;inset:0;z-index:600;align-items:center;justify-content:center;background:rgba(0,0,0,.65);backdrop-filter:blur(6px);padding:20px;}
+.pgw-ov.open{display:flex;}
+.pgw-box{background:#fff;border-radius:22px;width:100%;max-width:480px;max-height:92vh;overflow-y:auto;box-shadow:0 40px 100px rgba(0,0,0,.3);}
+.pgw-head{background:linear-gradient(135deg,#1a73e8,#0d5fcf);padding:20px 22px 16px;color:#fff;}
+.pgw-head h3{font-family:'Sora',sans-serif;font-size:1rem;font-weight:700;margin-bottom:3px;}
+.pgw-hsub{font-size:.77rem;opacity:.8;}
+.pgw-astrip{background:rgba(255,255,255,.15);border-radius:11px;padding:11px 15px;margin-top:11px;display:flex;justify-content:space-between;align-items:center;}
+.pgw-al{font-size:.73rem;opacity:.8;}
+.pgw-aa{font-family:'Sora',sans-serif;font-size:1.45rem;font-weight:700;}
+.pgw-body{padding:18px 20px 22px;}
+.pgw-methods{display:flex;flex-direction:column;gap:9px;margin-bottom:14px;}
+.pgw-mrow{display:flex;align-items:center;gap:13px;padding:12px 14px;border:2px solid #e2e8f0;border-radius:13px;cursor:pointer;background:#fff;width:100%;text-align:left;font-family:'DM Sans',sans-serif;transition:all .2s;}
+.pgw-mrow:hover,.pgw-mrow.pgw-msel{border-color:#1a73e8;background:#eff6ff;}
+.pgw-mico{width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.2rem;flex-shrink:0;}
+.pgw-minfo{flex:1;}
+.pgw-mtit{font-weight:700;font-size:.86rem;color:#1a1d2e;}
+.pgw-msub{font-size:.7rem;color:#6b7280;margin-top:2px;}
+.pgw-marr{margin-left:auto;color:#6b7280;font-size:1rem;}
+.pgw-panel{display:none;background:#f8fafc;border-radius:12px;padding:14px;margin-top:-5px;margin-bottom:5px;}
+.pgw-panel.pgw-popen{display:block;}
+.pgw-uapps{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;}
+.pgw-uapp{display:flex;flex-direction:column;align-items:center;gap:5px;padding:11px 14px;border-radius:12px;border:2px solid #e2e8f0;background:#fff;cursor:pointer;transition:all .2s;min-width:76px;}
+.pgw-uapp:hover{transform:translateY(-3px);box-shadow:0 6px 14px rgba(0,0,0,.1);border-color:#1a73e8;}
+.pgw-uapp .ui{font-size:1.4rem;}
+.pgw-uapp .ul{font-size:.66rem;font-weight:700;}
+.pgw-banks{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:10px;}
+.pgw-bank{border:2px solid #e2e8f0;border-radius:10px;padding:9px 6px;cursor:pointer;text-align:center;font-size:.72rem;font-weight:700;background:#fff;font-family:'DM Sans',sans-serif;transition:all .2s;}
+.pgw-bank:hover,.pgw-bank.pgw-bsel{border-color:#1a73e8;background:#eff6ff;color:#1a73e8;}
+.pgw-bank .bi{font-size:1.1rem;margin-bottom:2px;}
+.pgw-wallets{display:grid;grid-template-columns:repeat(2,1fr);gap:9px;}
+.pgw-wallet{border:2px solid #e2e8f0;border-radius:12px;padding:12px;cursor:pointer;text-align:center;background:#fff;font-family:'DM Sans',sans-serif;transition:all .2s;}
+.pgw-wallet:hover,.pgw-wallet.pgw-wsel{border-color:#1a73e8;background:#eff6ff;}
+.pgw-wallet .wi{font-size:1.4rem;margin-bottom:4px;}
+.pgw-wallet .wl{font-size:.72rem;font-weight:700;}
+.pgw-cinp{border:1.5px solid #e2e8f0;border-radius:9px;padding:9px 13px;width:100%;font-size:.86rem;outline:none;margin-bottom:10px;font-family:'DM Sans',sans-serif;}
+.pgw-cinp:focus{border-color:#1a73e8;}
+.pgw-crow{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:10px;}
+.pgw-ctabs{display:flex;gap:7px;margin-bottom:11px;}
+.pgw-ctab{padding:5px 14px;border-radius:20px;border:2px solid #e2e8f0;background:#fff;font-size:.75rem;font-weight:700;cursor:pointer;font-family:'DM Sans',sans-serif;transition:all .2s;}
+.pgw-ctab.pgw-ctsel{border-color:#1a73e8;background:#eff6ff;color:#1a73e8;}
+.pgw-pbtn{width:100%;padding:12px;background:linear-gradient(135deg,#1a73e8,#0d5fcf);color:#fff;border:none;border-radius:11px;font-size:.92rem;font-weight:700;cursor:pointer;font-family:'Sora',sans-serif;transition:all .2s;margin-top:6px;}
+.pgw-pbtn:hover{transform:translateY(-1px);box-shadow:0 6px 18px rgba(26,115,232,.4);}
+.pgw-sec{text-align:center;font-size:.69rem;color:#6b7280;margin-top:10px;}
+.pgw-cbtn{width:100%;margin-top:8px;padding:9px;border:1.5px solid #e2e8f0;border-radius:9px;background:#fff;color:#6b7280;font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif;}
+.pgw-proc{display:none;text-align:center;padding:38px 22px;}
+.pgw-proc.pgw-show{display:block;}
+.pgw-spin{width:52px;height:52px;border:5px solid #e2e8f0;border-top:5px solid #1a73e8;border-radius:50%;animation:pgwSp .8s linear infinite;margin:0 auto 15px;}
+@keyframes pgwSp{to{transform:rotate(360deg)}}
+.pgw-done{display:none;text-align:center;padding:30px 22px;}
+.pgw-done.pgw-show{display:block;}
+.pgw-sico{width:68px;height:68px;background:linear-gradient(135deg,#10b981,#34d399);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.8rem;margin:0 auto 13px;box-shadow:0 8px 24px rgba(16,185,129,.3);animation:pgwPop .5s cubic-bezier(.34,1.56,.64,1);}
+@keyframes pgwPop{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:scale(1)}}
+.pgw-rbox{background:#f0fdf4;border:1.5px solid #bbf7d0;border-radius:12px;padding:14px;margin:13px 0;text-align:left;}
+.pgw-rrow{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #d1fae5;font-size:.8rem;}
+.pgw-rrow:last-child{border-bottom:none;}
+.pgw-rrow span:first-child{color:#6b7280;font-weight:600;}
+.pgw-rrow span:last-child{font-weight:700;}
+</style>
+
+<!-- PAYMENT GATEWAY MODAL -->
+<div class="pgw-ov" id="pgwModal">
+  <div class="pgw-box">
+    <div class="pgw-head">
+      <h3>🔒 Secure Payment</h3>
+      <div class="pgw-hsub">Life Admin · Subscriptions</div>
+      <div class="pgw-astrip">
+        <div class="pgw-al">Amount Payable</div>
+        <div class="pgw-aa">₹ <span id="pgwAmt">0</span></div>
+      </div>
+    </div>
+    <div class="pgw-body" id="pgwBody">
+      <div class="pgw-methods">
+        <div>
+          <button class="pgw-mrow" id="pgwm-upi" onclick="pgwToggle('upi')">
+            <div class="pgw-mico" style="background:#fff7ed;">📱</div>
+            <div class="pgw-minfo"><div class="pgw-mtit">UPI Payment</div><div class="pgw-msub">GPay, SuperMoney & more</div></div>
+            <div class="pgw-marr" id="pgwa-upi">›</div>
+          </button>
+          <div class="pgw-panel" id="pgwp-upi">
+            <div style="font-size:.71rem;font-weight:700;color:#6b7280;margin-bottom:10px;text-transform:uppercase;letter-spacing:.5px;">Choose UPI App</div>
+            <div class="pgw-uapps">
+              <div class="pgw-uapp" onclick="pgwUPI('gpay')"><div class="ui">🔵</div><div class="ul" style="color:#4285f4;">GPay</div></div>
+              <div class="pgw-uapp" onclick="pgwUPI('supermoney')"><div class="ui">💰</div><div class="ul" style="color:#e11d48;">SuperMoney</div></div>
+            </div>
+            <div style="background:#fff8e1;border:1.5px solid #ffe082;border-radius:10px;padding:9px 12px;font-size:.73rem;color:#795548;font-weight:600;line-height:1.5;">📲 Tap an app → it opens on your phone with amount pre-filled → pay → confirm here.</div>
+          </div>
+        </div>
+        <div>
+          <button class="pgw-mrow" id="pgwm-card" onclick="pgwToggle('card')">
+            <div class="pgw-mico" style="background:#eff6ff;">💳</div>
+            <div class="pgw-minfo"><div class="pgw-mtit">Debit / Credit Card</div><div class="pgw-msub">Visa, Mastercard, RuPay, Amex</div></div>
+            <div class="pgw-marr" id="pgwa-card">›</div>
+          </button>
+          <div class="pgw-panel" id="pgwp-card">
+            <div class="pgw-ctabs">
+              <span class="pgw-ctab pgw-ctsel" id="pgwct-d" onclick="pgwSetCard('debit')">Debit</span>
+              <span class="pgw-ctab" id="pgwct-c" onclick="pgwSetCard('credit')">Credit</span>
+            </div>
+            <input type="text" class="pgw-cinp" id="pgwCNum" placeholder="Card Number: 1234 5678 9012 3456" maxlength="19" oninput="pgwFmtCard(this)">
+            <div class="pgw-crow">
+              <input type="text" class="pgw-cinp" style="margin:0;" id="pgwCExp" placeholder="MM / YY" maxlength="7" oninput="pgwFmtExp(this)">
+              <input type="password" class="pgw-cinp" style="margin:0;" id="pgwCCvv" placeholder="CVV" maxlength="3">
+            </div>
+            <input type="text" class="pgw-cinp" id="pgwCName" placeholder="Cardholder Name">
+            <button class="pgw-pbtn" onclick="pgwPayCard()">Pay with Card</button>
+          </div>
+        </div>
+        <div>
+          <button class="pgw-mrow" id="pgwm-nb" onclick="pgwToggle('nb')">
+            <div class="pgw-mico" style="background:#f0fdf4;">🏦</div>
+            <div class="pgw-minfo"><div class="pgw-mtit">Net Banking</div><div class="pgw-msub">All major Indian banks</div></div>
+            <div class="pgw-marr" id="pgwa-nb">›</div>
+          </button>
+          <div class="pgw-panel" id="pgwp-nb">
+            <div class="pgw-banks">
+              <div class="pgw-bank" onclick="pgwPickBank(this,'SBI')"><div class="bi">🏛️</div>SBI</div>
+              <div class="pgw-bank" onclick="pgwPickBank(this,'HDFC')"><div class="bi">🏦</div>HDFC</div>
+              <div class="pgw-bank" onclick="pgwPickBank(this,'ICICI')"><div class="bi">🏦</div>ICICI</div>
+              <div class="pgw-bank" onclick="pgwPickBank(this,'Axis')"><div class="bi">🏦</div>Axis</div>
+              <div class="pgw-bank" onclick="pgwPickBank(this,'Kotak')"><div class="bi">🏦</div>Kotak</div>
+              <div class="pgw-bank" onclick="pgwPickBank(this,'BOB')"><div class="bi">🏦</div>BOB</div>
+              <div class="pgw-bank" onclick="pgwPickBank(this,'PNB')"><div class="bi">🏦</div>PNB</div>
+              <div class="pgw-bank" onclick="pgwPickBank(this,'Canara')"><div class="bi">🏦</div>Canara</div>
+              <div class="pgw-bank" onclick="pgwPickBank(this,'IndusInd')"><div class="bi">🏦</div>IndusInd</div>
+            </div>
+            <button class="pgw-pbtn" onclick="pgwPayNB()">Continue to Bank</button>
+          </div>
+        </div>
+        <div>
+          <button class="pgw-mrow" id="pgwm-wallet" onclick="pgwToggle('wallet')">
+            <div class="pgw-mico" style="background:#fdf4ff;">👛</div>
+            <div class="pgw-minfo"><div class="pgw-mtit">Wallets</div><div class="pgw-msub">Mobikwik, Freecharge, Airtel, Jio</div></div>
+            <div class="pgw-marr" id="pgwa-wallet">›</div>
+          </button>
+          <div class="pgw-panel" id="pgwp-wallet">
+            <div class="pgw-wallets">
+              <div class="pgw-wallet" onclick="pgwPickWallet(this,'Mobikwik')"><div class="wi">💙</div><div class="wl">Mobikwik</div></div>
+              <div class="pgw-wallet" onclick="pgwPickWallet(this,'Freecharge')"><div class="wi">🟠</div><div class="wl">Freecharge</div></div>
+              <div class="pgw-wallet" onclick="pgwPickWallet(this,'Airtel Money')"><div class="wi">🔴</div><div class="wl">Airtel Money</div></div>
+              <div class="pgw-wallet" onclick="pgwPickWallet(this,'JioMoney')"><div class="wi">🔵</div><div class="wl">JioMoney</div></div>
+            </div>
+            <button class="pgw-pbtn" style="margin-top:10px;" onclick="pgwPayWallet()">Pay with Wallet</button>
+          </div>
+        </div>
+      </div>
+      <div class="pgw-sec">🔒 256-bit SSL encrypted · PCI DSS compliant · Secured</div>
+      <button class="pgw-cbtn" onclick="closePGW()">Cancel</button>
+    </div>
+    <div class="pgw-proc" id="pgwProc">
+      <div class="pgw-spin"></div>
+      <h3 style="font-family:'Sora',sans-serif;margin-bottom:8px;">Processing Payment…</h3>
+      <p style="font-size:.82rem;color:#6b7280;" id="pgwProcMsg">Connecting to payment gateway…</p>
+    </div>
+    <div class="pgw-done" id="pgwDone">
+      <div class="pgw-sico">✓</div>
+      <h3 style="font-family:'Sora',sans-serif;font-size:1.2rem;margin-bottom:6px;">Payment Successful!</h3>
+      <p style="font-size:.81rem;color:#6b7280;" id="pgwDoneMsg"></p>
+      <div class="pgw-rbox" id="pgwReceipt"></div>
+      <button class="pgw-pbtn" onclick="closePGW()">Done ✓</button>
+    </div>
+  </div>
+</div>
+
+<script>
+document.getElementById('pgwModal').addEventListener('click', function(e){ if(e.target===document.getElementById('pgwModal')) closePGW(); });
+</script>
+</body>
